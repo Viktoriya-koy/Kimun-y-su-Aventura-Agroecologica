@@ -1,4 +1,5 @@
-🌻 Kimün y su Aventura Agroecológica
+🌻 Kimün y su Aventura Agroecológica - 
+
 Simulador educativo digital sobre agroecología, reciclaje y circuitos productivos, inspirado en la granja agroecológica de Juana Koslay, San Luis.
 Pensado para chicos y chicas de 6 a 12 años, funciona directamente en el navegador, sin necesidad de instalación ni registro.
 🎮 Jugar ahora: https://viktoriya-koy.github.io/Kimun-y-su-Aventura-Agroecologica/
