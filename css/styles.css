@@ -1703,13 +1703,13 @@ body.light-theme .shop-buy:disabled {
     max-height: 100%;
     min-height: 0;
     display: grid;
-    grid-template-columns: 116px 1fr 124px;
+    grid-template-columns: 118px 1fr 124px;
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-    align-items: start;
+    align-items: center;
     justify-items: center;
     justify-content: stretch;
-    padding: 4px 6px;
-    gap: 2px 6px;
+    padding: 6px 6px;
+    gap: 5px 6px;
     overflow: hidden;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -1721,26 +1721,26 @@ body.light-theme .shop-buy:disabled {
   /* Columna Izquierda (única en flujo dentro de las 5 filas):
      Fila 1: Pestañas (Naturaleza / Granja / Circuito Productivo)
      Fila 2: Kimün 🦉
-     Fila 3: Logo Ministerial
+     Fila 3: Logo Kimün
      Fila 4: Cartel de acciones (#msg, flexible con minmax(0, 1fr))
-     Fila 5 (abajo a la izquierda): Engranaje ⚙️ + Semillas 🌱 */
+     Fila 5 (abajo a la izquierda): Engranaje ⚙️ + Skin 🕹️ + Semillas 🌱 */
   .view-tabs {
     grid-column: 1;
     grid-row: 1;
     display: flex;
     flex-direction: column;
     width: 100%;
-    border-radius: 10px;
-    padding: 2px;
-    gap: 1.5px;
+    border-radius: 11px;
+    padding: 3px;
+    gap: 2.5px;
   }
   .view-tab {
-    padding: 2.5px 4px;
-    font-size: 9px;
-    border-radius: 7px;
+    padding: 4px 5px;
+    font-size: clamp(9.5px, 2.5vh, 11px);
+    border-radius: 8px;
     text-align: center;
     white-space: normal;
-    line-height: 1.12;
+    line-height: 1.15;
   }
   .panel-top-left {
     grid-column: 1;
@@ -1760,9 +1760,11 @@ body.light-theme .shop-buy:disabled {
   }
   .logo-flotante {
     display: block;
-    width: 102px;
+    width: auto;
+    max-width: 112px;
     height: auto;
-    max-height: 32px;
+    max-height: clamp(44px, 14vh, 62px);
+    border-radius: 9px;
   }
   #msg {
     grid-column: 1;
@@ -1771,12 +1773,19 @@ body.light-theme .shop-buy:disabled {
     width: 100%;
     max-height: 100%;
     overflow: hidden;
-    font-size: 8.8px;
-    line-height: 1.14;
+    font-size: clamp(9px, 2.4vh, 10.5px);
+    line-height: 1.22;
     min-height: 0;
     margin: 0;
-    padding: 1px 2px;
+    padding: 5px 6px;
     text-align: center;
+    background: var(--panel-bg);
+    border: 1.5px solid var(--panel-border);
+    border-radius: 10px;
+    box-shadow: 0 2px 6px var(--canvas-shadow);
+  }
+  #msg:empty {
+    display: none;
   }
   .panel-top-right {
     grid-column: 1;
@@ -1790,15 +1799,15 @@ body.light-theme .shop-buy:disabled {
     padding: 0;
     width: 100%;
   }
-  /* Columna Central: grid-column/row: auto para que tome todo el body como referencia, entre 126px (izq) y 132px (der) */
+  /* Columna Central: grid-column/row: auto para que tome todo el body como referencia, entre 128px (izq) y 134px (der) */
   .canvas-wrapper {
     position: absolute;
     grid-column: auto;
     grid-row: auto;
     top: 3px;
     bottom: 3px;
-    left: 126px;
-    right: 132px;
+    left: 128px;
+    right: 134px;
     width: auto;
     height: auto;
     margin: 0;
@@ -1816,44 +1825,44 @@ body.light-theme .shop-buy:disabled {
     border-radius: 12px;
     border-width: 2px;
   }
-  /* Columna Derecha: clavada a la derecha (120px de ancho) de arriba a abajo */
+  /* Columna Derecha: distribuida de forma pareja de arriba a abajo sin hueco central */
   .top-bar {
     position: absolute;
     grid-column: auto;
     grid-row: auto;
-    top: 3px;
-    bottom: 3px;
+    top: 6px;
+    bottom: 6px;
     right: 6px;
     left: auto;
-    width: 120px;
+    width: 122px;
     height: auto;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    justify-content: flex-start;
-    gap: 2px;
+    justify-content: space-between;
+    gap: 4px;
     margin: 0;
     padding: 0;
   }
   #btn-shop {
     order: 1;
     width: 100%;
-    padding: 2px 5px;
-    font-size: 9px;
-    line-height: 1.15;
+    padding: 4.5px 6px;
+    font-size: clamp(9.5px, 2.6vh, 11.2px);
+    line-height: 1.18;
     text-align: center;
   }
   .top-bar .btn-ui:not(#btn-shop) {
     order: 2;
     width: 100%;
-    padding: 2px 5px;
-    font-size: 9px;
-    line-height: 1.15;
+    padding: 4.5px 6px;
+    font-size: clamp(9.2px, 2.5vh, 10.8px);
+    line-height: 1.18;
     text-align: center;
   }
   .stats:last-of-type {
     order: 3;
-    margin-top: auto;
+    margin-top: 0;
   }
   .stats:first-of-type {
     order: 4;
@@ -1863,10 +1872,10 @@ body.light-theme .shop-buy:disabled {
     flex-direction: column;
     align-items: stretch;
     width: 100%;
-    padding: 2.5px 6px;
-    gap: 0.5px;
-    font-size: 8.2px;
-    border-radius: 8px;
+    padding: 4.5px 7px;
+    gap: 1.8px;
+    font-size: clamp(8.8px, 2.35vh, 10.2px);
+    border-radius: 10px;
   }
   .stats span {
     display: flex;
@@ -1874,7 +1883,7 @@ body.light-theme .shop-buy:disabled {
     align-items: center;
     width: 100%;
     white-space: nowrap;
-    line-height: 1.1;
+    line-height: 1.22;
   }
   #cards-left,
   #cards-right {
@@ -1882,22 +1891,22 @@ body.light-theme .shop-buy:disabled {
   }
   .floating-seeds {
     display: flex;
-    width: 32px;
-    height: 32px;
-    font-size: 15px;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
     border-width: 2px;
   }
   .floating-kimun {
-    width: 38px;
-    height: 38px;
-    font-size: 20px;
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
     border-width: 2.5px;
   }
   .floating-gear,
   .floating-skin {
-    width: 32px;
-    height: 32px;
-    font-size: 15px;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
     border-width: 2px;
   }
   /* Pantalla de inicio compacta en celulares horizontales (sin scroll) */
