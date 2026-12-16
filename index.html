@@ -36,7 +36,7 @@
 
     <!-- PANTALLA DE INICIO -->
     <div id="start-screen">
-      <img src="logo-ministerio-azul.png" alt="Logo Oficial" class="logo-oficial">
+      <img src="logo_provisorio_kimun.jpg" alt="Kimün y su Aventura Agroecológica" class="logo-oficial">
       <h1>🌻 ¡Te damos la bienvenida!</h1>
       <div class="start-tabs">
         <button class="start-tab active" onclick="switchStartTab(0)">
@@ -52,8 +52,8 @@
       <div class="start-content active" id="start-tab-0">
         <p>
           Todo ecosistema empieza en la <b>Naturaleza</b>: cuidá el agua del río
-          y del dique, protegé el bosque de los incendios y ayudá a los
-          insectos polinizadores.
+          y del dique, protegé el bosque y completá el <b>ciclo del agua ☀️→☁️→🌧️</b>
+          para que la lluvia riegue tu huerta.
         </p>
         <div class="sectors-grid">
           <div class="sector-card">
@@ -183,47 +183,46 @@
             📚 Para Docentes
           </button>
           <button class="tab-btn" onclick="switchAboutTab(1)">
-            🌱 La Granja Real
+            🏞️ Naturaleza de San Luis
           </button>
           <button class="tab-btn" onclick="switchAboutTab(2)">
+            🌱 Granja Productiva Demostrativa "Cruz de Piedra"
+          </button>
+          <button class="tab-btn" onclick="switchAboutTab(3)">
             🏭 Circuito Productivo
           </button>
         </div>
 
-        <!-- TAB 1: PARA DOCENTES -->
+        <!-- TAB 0: PARA DOCENTES -->
         <div id="tab-content-0" class="tab-content active">
-          <h2>📚 Acerca del juego (para docentes)</h2>
+          <h2>📚 Acerca del simulador (para docentes)</h2>
           <p>
-            <b>Kimün 🦉 - Aventura Agroecológica</b> es un simulador educativo digital, accesible
-            desde el navegador, diseñado para niños y niñas de 6 a 12 años e
-            inspirado en la granja agroecológica de Av. Pringles S/N°, Ciudad de
-            Juana Koslay, San Luis. Su propósito es complementar la visita
-            física al predio con una experiencia lúdica que refuerza los
-            contenidos del recorrido: a través de cinco espacios interconectados
-            —el corral, la huerta, el reciclaje, la lombricompostera y el circuito
-            productivo—, los chicos y chicas cuidan animales, cultivan
-            alimentos, clasifican residuos, producen abono con lombrices
-            y transforman lo producido en nuevos productos, aprendiendo
-            que cada acción tiene consecuencias dentro del ecosistema.
+            <b>Kimün y su aventura agroecológica</b> es un simulador educativo
+            eco-productivo, accesible desde el navegador, diseñado para niños y niñas
+            de 6 a 12 años. Pertenece al Ministerio de Desarrollo Productivo
+            Sustentable de la Provincia de San Luis y se inspira en tres espacios
+            reales de la provincia: la naturaleza de San Luis, la Granja Productiva
+            Demostrativa "Cruz de Piedra" y el circuito productivo de la Expo
+            Emprendedores y Sol Puntano SAPEM. Su propósito es acercar estos tres
+            espacios a todas las escuelas de San Luis.
           </p>
 
-          <h3>Objetivos de Aprendizaje</h3>
+          <h3>Objetivos de aprendizaje</h3>
           <p>
-            Al finalizar la experiencia, se espera que los chicos y chicas
-            puedan:
+            Al finalizar la experiencia, se espera que los chicos y chicas puedan:
           </p>
           <ul>
             <li>
-              <b>Comprender el ciclo de nutrientes:</b> explicar cómo el
-              estiércol de los animales y los residuos orgánicos se transforman
-              en compost, y cómo las lombices en la lombricompostera producen humus, ambos abonos que
+              <b>Comprender el ciclo de nutrientes:</b> explicar cómo el estiércol de
+              los animales y los residuos orgánicos se transforman en compost, y cómo
+              las lombrices en la lombricompostera producen humus, ambos abonos que
               alimentan la huerta y cierran el ciclo de la materia.
             </li>
             <li>
               <b>Reconocer el bienestar animal y los recursos renovables:</b>
-              identificar las necesidades de los animales del corral (alimento,
-              agua, higiene) y entender que la lana puede obtenerse
-              periódicamente sin dañarlos.
+              identificar las necesidades de los animales del corral (alimento, agua,
+              higiene) y entender que la lana puede obtenerse periódicamente sin
+              dañarlos.
             </li>
             <li>
               <b>Valorar la soberanía alimentaria:</b> fundamentar por qué es
@@ -236,152 +235,441 @@
               pilas y celulares requieren un tratamiento especial.
             </li>
             <li>
-              <b>Comprender el rol de las lombrices y la lombricompostera:</b> identificar
-               a las lombrices como descomponedoras que transforman los restos
-               en humus, y explicar por qué ese humus es un abono fértil
-               que devuelve nutrientes a la huerta, cerrando el ciclo de la materia.
+              <b>Comprender el rol de las lombrices y la lombricompostera:</b>
+              identificar a las lombrices como descomponedoras que transforman los
+              restos en humus, y explicar por qué ese humus es un abono fértil que
+              devuelve nutrientes a la huerta.
             </li>
             <li>
-              <b>Comprender el circuito productivo y el valor agregado:</b>
-              explicar cómo una materia prima (lana, frutas, verduras, cereales,
-              materiales reciclables) se transforma en un producto elaborado,
-              reconociendo que cada eslabón agrega valor.
+              <b>Comprender el circuito productivo y el valor agregado:</b> explicar
+              cómo una materia prima (lana, frutas, verduras, cereales, materiales
+              reciclables) se transforma en un producto elaborado, reconociendo que
+              cada eslabón agrega valor.
             </li>
             <li>
-              <b>Planificar y tomar decisiones estratégicas:</b> elegir qué
-              cultivar según el tiempo de crecimiento y el rendimiento, decidir
-              qué transformar o vender, y reinvertir las monedas obtenidas en
-              nuevas semillas.
+              <b>Planificar y tomar decisiones estratégicas:</b> elegir qué cultivar
+              según el tiempo de crecimiento y el rendimiento, decidir qué transformar
+              o vender, y reinvertir las monedas obtenidas en nuevas semillas.
+            </li>
+            <li>
+              <b>Comprender el cuidado del agua y el equilibrio del ecosistema
+              acuático:</b> identificar que el río y el dique son ecosistemas que
+              requieren cuidado, y explicar por qué es necesario mantener el balance
+              de peces y la oxigenación del agua.
+            </li>
+            <li>
+              <b>Reconocer la biodiversidad y los polinizadores:</b> identificar el
+              rol de abejas, mariposas y escarabajos en la polinización, y comprender
+              que su acción produce frutas y semillas.
+            </li>
+            <li>
+              <b>Prevenir incendios y cuidar el bosque:</b> reconocer los focos de
+              incendio como amenazas al ecosistema y actuar a tiempo para protegerlo.
+            </li>
+            <li>
+              <b>Identificar la fauna autóctona de San Luis:</b> reconocer al Venado
+              de las Pampas, la Lechucita serrana, el Zorro gris serrano y la Tortuga
+              terrestre argentina como especies del territorio, y valorar su
+              conservación.
+            </li>
+            <li>
+              <b>Reconocer la fauna íctica de los diques:</b> identificar al Pejerrey,
+              la Trucha serrana y la Carpa como especies de agua dulce de San Luis.
+            </li>
+            <li>
+              <b>Comprender la interdependencia entre naturaleza y producción:</b>
+              explicar cómo el agua limpia, los polinizadores y el bosque sano son
+              condición para la producción de alimentos.
             </li>
           </ul>
 
-          <h3>Consejos para el Aula</h3>
+          <h3>Cómo usar el simulador en el aula</h3>
           <p>
-            Recomendamos jugar en parejas o tríos para fomentar el diálogo y la
-            argumentación. El mercado avanza sin apuro —los clientes llegan
-            solos—, lo que permite jugar sin presión de tiempo y acompañar
-            distintos ritmos de aprendizaje. Preguntas guía:
+            Recomendamos usar el simulador en parejas o tríos para fomentar el diálogo
+            y la argumentación. El mercado avanza sin apuro —los clientes llegan
+            solos—, lo que permite jugar sin presión de tiempo y acompañar distintos
+            ritmos de aprendizaje. El simulador no tiene fin: las sesiones se cortan
+            por decisión del docente o del jugador. Sugerencia: bloques de 15 a 40
+            minutos.
+          </p>
+
+          <h3>Preguntas guía para el aula</h3>
+          <p>
             <i
-              >¿Qué pasa si no limpiamos el corral? ¿De dónde sale el compost
-              que usa la huerta? ¿Qué diferencia hay entre el compost y el humus
-              de la lombricompostera? ¿Por qué las manzanas tardan más que las
-              frutillas? ¿Dónde va una pila usada y por qué?
-              ¿Qué pasa con la lana si no la tejemos? ¿Conviene vender la fruta
-              fresca o hacer mermelada? ¿En qué conviene gastar las monedas que
-              ganamos?</i
+              >¿Qué pasa si no limpiamos el corral? ¿De dónde sale el compost que usa
+              la huerta? ¿Qué diferencia hay entre el compost y el humus de la
+              lombricompostera? ¿Por qué las manzanas tardan más que las frutillas?
+              ¿Dónde va una pila usada y por qué? ¿Qué pasa con la lana si no la
+              tejemos? ¿Conviene vender la fruta fresca o hacer mermelada? ¿En qué
+              conviene gastar las monedas que ganamos? ¿Qué pasa si no sacamos los
+              residuos del río? ¿Por qué hay un mínimo de 3 peces en el dique? ¿Qué
+              pasaría si no existieran los polinizadores?</i
             >
           </p>
-        </div>
 
-        <!-- TAB 2: LA GRANJA REAL -->
-        <div id="tab-content-1" class="tab-content">
-          <h2>🌱 La granja real: Juana Koslay, San Luis</h2>
-          <p>
-            <b>Kimün 🦉 - Aventura Agroecológica</b> se inspira en una granja educativa real de 3
-            hectáreas, ubicada en Av. Pringles S/N°, Ciudad de Juana Koslay, San
-            Luis, diseñada bajo un enfoque sostenible y agroecológico. Su
-            objetivo es promover el aprendizaje práctico, la soberanía
-            alimentaria, el trabajo en equipo y la conciencia ambiental a través
-            de visitas guiadas y de la articulación con instituciones
-            educativas.
-          </p>
-
-          <h3>Sectores y actividades del predio</h3>
+          <h3>Conexiones con los otros escenarios</h3>
           <ul>
             <li>
-              <b>Huerta agroecológica:</b> espacios de cultivo, cosecha de
-              vegetales y prácticas de siembra directa.
+              <b>Naturaleza → Granja:</b> los residuos del río y del bosque se
+              clasifican en la granja; los orgánicos vuelven como compost; las
+              semillas polinizadas se plantan en la huerta; el compost y el humus
+              replantan árboles quemados.
             </li>
             <li>
-              <b>Compostaje y lombricompostaje:</b> módulos demostrativos para
-              la elaboración de abonos orgánicos y humus.
+              <b>Granja → Circuito Productivo:</b> lo producido en la granja (lana,
+              frutas, verduras, cereales, huevos, peces, humus) se transforma y se
+              vende en el circuito.
             </li>
             <li>
-              <b>Producción animal:</b> caballos, ovejas, cabras, aves (como
-              crías de gansos) y una llama incorporada recientemente a los
-              recorridos educativos.
+              <b>Circuito Productivo → Granja:</b> las monedas ganadas en el mercado
+              se reinvierten en semillas que vuelven a la huerta.
             </li>
             <li>
-              <b>Producción vegetal:</b> sectores de plantas aromáticas, cultivo
-              de rosas y sistemas de riego eficiente.
+              <b>Naturaleza → Circuito Productivo:</b> los peces pescados y las
+              frutas polinizadas se venden en el mercado.
             </li>
             <li>
-              <b>Visitas guiadas:</b> recorridos gratuitos orientados a
-              escuelas, centros de día y organizaciones comunitarias.
+              <b>El ciclo completo:</b> Naturaleza → Granja → Circuito Productivo →
+              Mercado → Monedas → Semillas → nueva producción.
+            </li>
+          </ul>
+        </div>
+
+        <!-- TAB 1: NATURALEZA DE SAN LUIS -->
+        <div id="tab-content-1" class="tab-content">
+          <h2>🏞️ Naturaleza de San Luis</h2>
+          <p>
+            El escenario <b>Naturaleza</b> sintetiza los ecosistemas de la provincia
+            de San Luis: el Espinal, el Monte y el Parque Chaqueño. El río, el dique,
+            el bosque nativo y los polinizadores son <b>zonas</b> que representan la
+            biodiversidad provincial. La fauna autóctona —<b>Venado de las Pampas</b>,
+            <b>Lechucita serrana</b>, <b>Zorro gris serrano</b>, <b>Tortuga terrestre
+            argentina</b>— y los peces de los diques —<b>Pejerrey</b>, <b>Trucha
+            serrana</b>, <b>Carpa</b>— son especies reales del territorio.
+          </p>
+
+          <h3>Las cuatro zonas naturales</h3>
+
+          <p><b>🌊 El Río</b></p>
+          <p>
+            El río es la primera imagen de la aventura. Los residuos que flotan en el
+            agua <b>reducen su pureza</b>; sacarlos con un toque los guarda en la
+            <b>bolsa de clasificación 🎒</b> y devuelve vida al cauce. Cuando la
+            pureza supera el 65%, el río vuelve a tener pececitos nadando y el agua
+            cambia de color. El río limpio es, además, la condición para que el dique
+            sostenga su oxígeno: la <b>interdependencia entre zonas</b> empieza acá.
+          </p>
+
+          <p><b>🐟 El Dique</b></p>
+          <p>
+            El dique alberga un <b>cardumen de hasta 10 peces</b> de tres especies de
+            agua dulce propias de San Luis. El jugador puede pescar para vender en el
+            mercado, pero el simulador impone una regla ecológica: <b>siempre deben
+            quedar al menos 3 peces</b>. Si se pesca de más, el oxígeno del agua baja,
+            los peces dejan de reproducirse y el ecosistema se degrada. La
+            reproducción es más rápida cuando el río está limpio —por encima de 65%
+            de pureza— y más lenta cuando está contaminado. Así, el <b>balance del
+            cardumen</b> se convierte en una lección de sostenibilidad: se puede
+            pescar, sí, pero sin romper el equilibrio.
+          </p>
+
+          <p><b>🌲 El Bosque Nativo</b></p>
+          <p>
+            El bosque es el pulmón del ecosistema. En él aparecen <b>focos de
+            incendio 🔥</b> que el jugador debe apagar <b>a tiempo</b>: si un árbol se
+            quema, hay que <b>replantarlo con Compost ♻️ o Humus 🪱</b>, cerrando un
+            nuevo ciclo de materia. Además, el bosque tiene <b>residuos
+            inorgánicos</b> que también van a la bolsa de clasificación. La prevención
+            de incendios y la reforestación conectan con la granja: el abono que se
+            produce en el corral y en la lombricompostera vuelve al bosque como
+            insumo para replantar.
+          </p>
+          <p>
+            En el bosque también viven las <b>especies autóctonas de San Luis</b>: al
+            tocarlas, Kimün cuenta quiénes son. El <b>Venado de las Pampas</b> es
+            Monumento Natural Provincial; la <b>Lechucita serrana</b> es "familia de
+            Kimün"; el <b>Zorro gris serrano</b> habita los montes y sierras; la
+            <b>Tortuga terrestre argentina</b> es una especie del monte que debemos
+            proteger.
+          </p>
+
+          <p><b>🐝 Los Polinizadores</b></p>
+          <p>
+            Abejas, mariposas y escarabajos <b>no son adornos</b>: son el motor de la
+            producción de frutas y semillas. El jugador los guía tocándolos hacia una
+            flor cerrada; al polinizarla, obtiene <b>+1 fruta 🍎</b>, <b>+10
+            puntos</b> y —con un 45% de probabilidad— <b>+1 semilla</b> de un cultivo
+            al azar. Esa semilla vuelve a la huerta: la polinización se conecta así
+            con la <b>soberanía alimentaria</b> y con el ciclo productivo completo.
+          </p>
+
+          <h3>Lo que se aprende en este escenario</h3>
+          <ul>
+            <li>
+              <b>Los ecosistemas son sistemas:</b> el agua, los peces, el bosque y los
+              polinizadores no funcionan por separado. El simulador lo muestra con
+              interdependencias concretas: río limpio → peces sanos → oxígeno →
+              reproducción → pesca posible → mercado → monedas → semillas → huerta.
+            </li>
+            <li>
+              <b>La sostenibilidad no es un eslogan:</b> el límite de 3 peces, la
+              pureza del agua y el tiempo de apagado de incendios son <b>reglas
+              duras</b> del simulador, no consejos. El jugador las aprende usándolas.
+            </li>
+            <li>
+              <b>Hay una fauna y un paisaje propios de San Luis:</b> el Venado de las
+              Pampas, la Lechucita serrana, el Zorro gris serrano, la Tortuga
+              terrestre, el Pejerrey, la Trucha serrana y la Carpa son especies del
+              territorio. El simulador las nombra con nombre propio, lo que ancla la
+              experiencia en la provincia.
+            </li>
+            <li>
+              <b>La naturaleza es sujeto, no recurso:</b> el bosque tiene árboles que
+              se pueden quemar y replantar; el río tiene pureza; los polinizadores
+              tienen función. El simulador invita a <b>cuidar</b>, no solo a extraer.
             </li>
           </ul>
 
-          <h3>Del predio a la pantalla</h3>
+          <h3>Preguntas guía para el aula</h3>
           <p>
-            El juego retoma algunos de estos sectores y los traduce en
-            mecánicas: el corral, la huerta, el reciclaje, la lombricompostera y la
-            polinización. El circuito productivo es un espacio propio del juego:
-            muestra qué ocurre con lo producido y cómo se reinvierte lo
-            obtenido. La visita a la granja sigue siendo la experiencia directa,
-            y el juego funciona como antesala o como cierre de esa visita.
+            <i
+              >¿Qué pasa si no sacamos los residuos del río? ¿Por qué el dique tiene
+              un mínimo de 3 peces? ¿Qué relación hay entre la pureza del río y el
+              oxígeno del dique? ¿Qué pasaría si no existieran los polinizadores?
+              ¿Qué necesita un árbol para volver a crecer después de un incendio?
+              ¿Qué pasa con las semillas que conseguimos al polinizar? ¿Qué especies
+              de peces viven en los diques de San Luis? ¿Qué animales de San Luis
+              viste en el bosque?</i
+            >
           </p>
+
+          <h3>Conexiones con los otros escenarios</h3>
+          <ul>
+            <li>
+              <b>Naturaleza → Granja:</b> los residuos del río y del bosque se
+              clasifican en la granja; los orgánicos vuelven como compost; las
+              semillas polinizadas se plantan en la huerta; el compost y el humus
+              replantan árboles quemados.
+            </li>
+            <li>
+              <b>Naturaleza → Circuito Productivo:</b> los peces pescados y las
+              frutas polinizadas se venden en el mercado; las monedas se reinvierten
+              en semillas que vuelven a la huerta.
+            </li>
+            <li>
+              <b>Naturaleza → Ciudadanía:</b> el equilibrio del dique, el cuidado del
+              agua y la prevención de incendios son problemas <b>reales</b> del
+              territorio; el simulador los pone en las manos del jugador para que los
+              experimente antes de pensarlos.
+            </li>
+          </ul>
+        </div>
+
+        <!-- TAB 2: GRANJA PRODUCTIVA DEMOSTRATIVA "CRUZ DE PIEDRA" -->
+        <div id="tab-content-2" class="tab-content">
+          <h2>🌱 Granja Productiva Demostrativa "Cruz de Piedra"</h2>
+          <p>
+            El escenario <b>Granja</b> replica los módulos productivos de la Granja
+            Productiva Demostrativa "Cruz de Piedra", ubicada en Juana Koslay. El
+            predio cuenta con caballos, ovejas, cabras, aves, una llama y crías de
+            gansos, y ofrece visitas gratuitas a establecimientos educativos. Los
+            recorridos abordan la alimentación, los hábitats, el bienestar animal y
+            el origen de productos como la lana. El simulador acerca esta experiencia
+            a todas las escuelas de San Luis.
+          </p>
+
+          <h3>Las cuatro zonas de la granja</h3>
+
+          <p><b>🐑 El Corral</b></p>
+          <p>
+            El corral alberga a los animales de la granja: gallina, llama, oveja y
+            conejo. Cada uno tiene necesidades de <b>alimento</b>, <b>agua</b> e
+            <b>higiene</b> que el jugador debe atender. Los animales grandes comen
+            cereales y forraje; los conejos comen verduras. Cuando están bien
+            cuidados, producen <b>huevos 🥚</b> (la gallina) o <b>lana 🧶</b> (oveja
+            y llama). Además, su <b>estiércol 💩</b> se junta para el compost.
+          </p>
+
+          <p><b>🥕 La Huerta</b></p>
+          <p>
+            La huerta tiene <b>12 parcelas</b> donde se cultivan frutas, verduras,
+            cereales y forraje. Cada cultivo tiene su tiempo de crecimiento y su
+            rendimiento. Para plantar se necesita <b>1 semilla + 1 compost</b>; para
+            que crezca, hay que <b>regar</b>. Al cosechar, se obtienen los frutos, más
+            <b>2 semillas</b> y <b>1 compost</b>: el ciclo de materia se cierra en
+            cada cosecha.
+          </p>
+
+          <p><b>♻️ El Reciclaje</b></p>
+          <p>
+            El reciclaje tiene <b>5 tachos</b>: orgánico, plástico, papel, vidrio y
+            tecnología. Los residuos que el jugador junta en el río y el bosque
+            llegan acá en la <b>bolsa de clasificación 🎒</b>. Clasificar bien suma
+            puntos, devuelve pureza al río y da materiales para el taller creativo.
+            Los residuos orgánicos van a la lombricompostera; el resto se convierte
+            en material reciclado.
+          </p>
+
+          <p><b>🪱 La Lombricompostera</b></p>
+          <p>
+            La lombricompostera es el corazón del ciclo de nutrientes. Las lombrices
+            se alimentan con <b>restos orgánicos</b> y producen <b>humus 🪱</b>, un
+            abono fértil que vuelve a la huerta y al bosque. El jugador alimenta a
+            las lombrices con compost y, cuando están listas, junta el humus. Es el
+            eslabón que cierra el ciclo: estiércol → compost → lombrices → humus →
+            huerta/bosque.
+          </p>
+
+          <h3>Lo que se aprende en este escenario</h3>
+          <ul>
+            <li>
+              <b>El ciclo de nutrientes:</b> estiércol → compost → lombrices → humus
+              → huerta/bosque. Cada eslabón alimenta al siguiente.
+            </li>
+            <li>
+              <b>El bienestar animal:</b> los animales necesitan alimento, agua e
+              higiene. La lana y los huevos se obtienen sin dañarlos.
+            </li>
+            <li>
+              <b>La soberanía alimentaria:</b> guardar semillas de la propia cosecha
+              permite seguir produciendo sin depender de comprar semillas.
+            </li>
+            <li>
+              <b>La gestión de residuos:</b> clasificar en origen (orgánico, plástico,
+              papel, vidrio, tecnología) es el primer paso para cuidar el ambiente.
+            </li>
+          </ul>
+
+          <h3>Preguntas guía para el aula</h3>
+          <p>
+            <i
+              >¿Qué pasa si no limpiamos el corral? ¿De dónde sale el compost que usa
+              la huerta? ¿Qué diferencia hay entre el compost y el humus de la
+              lombricompostera? ¿Por qué las manzanas tardan más que las frutillas?
+              ¿Qué necesita un animal para estar bien? ¿De dónde salen las semillas?
+              ¿Por qué es importante guardarlas? ¿Dónde va una pila usada y por
+              qué?</i
+            >
+          </p>
+
+          <h3>Conexiones con los otros escenarios</h3>
+          <ul>
+            <li>
+              <b>Granja → Naturaleza:</b> los residuos del río y del bosque se
+              clasifican en la granja; el compost y el humus replantan árboles
+              quemados; el río limpio sostiene al dique.
+            </li>
+            <li>
+              <b>Granja → Circuito Productivo:</b> lo producido en la granja (lana,
+              frutas, verduras, cereales, huevos, peces, humus) se transforma y se
+              vende en el circuito.
+            </li>
+            <li>
+              <b>Circuito Productivo → Granja:</b> las monedas ganadas en el mercado
+              se reinvierten en semillas que vuelven a la huerta.
+            </li>
+          </ul>
         </div>
 
         <!-- TAB 3: CIRCUITO PRODUCTIVO -->
-        <div id="tab-content-2" class="tab-content">
-          <h2>🏭 El Circuito Productivo</h2>
+        <div id="tab-content-3" class="tab-content">
+          <h2>🏭 Circuito Productivo</h2>
           <p>
-            El Circuito Productivo es el espacio donde lo que se produce en la
-            granja se transforma y se pone en valor. La lana se convierte en
-            hilo y luego en tejido; las frutas, verduras y cereales se procesan
-            en mermeladas, conservas y harina; los materiales reciclables se
-            transforman en manualidades; y lo producido se ofrece en el mercado
-            local. A lo largo del recorrido, los chicos y chicas deciden qué
-            transformar, qué vender y cuánto reinvertir, y descubren que cada
-            eslabón agrega valor y que lo obtenido puede volver a la granja como
-            nuevas semillas.
+            El escenario <b>Circuito Productivo</b> se inspira en la <b>Expo
+            Emprendedores</b> y en <b>Sol Puntano SAPEM</b>. La Expo Emprendedores
+            reúne a productores, artesanos y emprendedores de toda la provincia en un
+            espacio de comercialización directa. Sol Puntano SAPEM es un centro de
+            transformación y valor agregado: bodega, fábrica de dulces y conservas,
+            vivero, invernaderos. El simulador replica este circuito: desde la
+            materia prima hasta el producto elaborado y la reinversión.
           </p>
 
+          <h3>Las cuatro zonas del circuito</h3>
+
+          <p><b>🧶 El Telar</b></p>
           <p>
-            El mercado avanza sin apuro —los clientes llegan solos—, lo que
-            permite jugar sin presión de tiempo y acompañar distintos ritmos de
-            aprendizaje. El circuito también propone metas de largo plazo que
-            invitan a planificar y a sostener decisiones en el tiempo.
+            El telar transforma la <b>lana 🧶</b> en <b>hilo 🧵</b> y luego en
+            <b>tejido 🧣</b>. El jugador hace click en la rueda para hilar: 5 clicks
+            producen 1 hilo; 2 hilos producen 1 tejido. Cada paso agrega valor: la
+            lana cruda vale menos que el hilo, y el hilo vale menos que el tejido.
           </p>
 
-          <h3>
-            Al recorrer el circuito, se espera que los chicos y chicas puedan:
-          </h3>
+          <p><b>🍯 Los Procesados</b></p>
+          <p>
+            Los procesados transforman las materias primas en productos elaborados:
+            <b>3 frutas → 1 mermelada 🍯</b>, <b>3 verduras → 1 conserva 🥫</b>,
+            <b>2 cereales → 1 harina 🥖</b>. Cada receta tiene su propio valor en el
+            mercado. El jugador decide qué procesar según lo que tiene y lo que
+            quiere vender.
+          </p>
+
+          <p><b>🎨 El Reciclaje Creativo</b></p>
+          <p>
+            El reciclaje creativo transforma los <b>materiales reciclados 📦</b> en
+            <b>manualidades 🎨</b>: 3 materiales → 1 manualidad. Es el eslabón que
+            cierra el ciclo de los residuos: lo que no vuelve a la naturaleza como
+            abono, vuelve como producto.
+          </p>
+
+          <p><b>🏪 El Mercado</b></p>
+          <p>
+            El mercado es el espacio de comercialización. Los <b>clientes</b> llegan
+            solos, sin presión de tiempo, y piden productos de lo que el jugador
+            tiene en inventario. Al servir a un cliente, el jugador gana <b>monedas
+            🪙</b> que puede reinvertir en <b>semillas</b> (en la Tienda) o en la
+            <b>mejora del mercado</b> (que duplica los precios). El mercado tiene
+            <b>rangos</b> según las ventas: Aprendiz, Emprendedor, Empresario y
+            Magnate.
+          </p>
+
+          <h3>Lo que se aprende en este escenario</h3>
           <ul>
             <li>
-              <b>Reconocer el valor agregado:</b> explicar cómo una materia
-              prima se transforma en un producto elaborado y por qué eso le da
-              más valor.
+              <b>El valor agregado:</b> cada transformación (lana → hilo → tejido,
+              fruta → mermelada, material → manualidad) agrega valor al producto.
             </li>
             <li>
-              <b>Planificar y reinvertir:</b> decidir qué transformar, qué
-              vender y en qué gastar las monedas, entendiendo que la reinversión
-              en semillas permite seguir produciendo.
+              <b>La planificación estratégica:</b> decidir qué cultivar, qué procesar
+              y qué vender según el tiempo, el rendimiento y la demanda del mercado.
             </li>
             <li>
-              <b>Cerrar el ciclo:</b> relacionar el circuito con la huerta y el
-              reciclaje, reconociendo que los materiales pueden volver al
-              sistema como nuevos productos o insumos.
+              <b>La reinversión:</b> las monedas ganadas se reinvierten en semillas y
+              en la mejora del mercado para seguir produciendo.
             </li>
             <li>
-              <b>Sostener metas a largo plazo:</b> organizar sus decisiones en
-              función de objetivos que se alcanzan con el tiempo, y no solo de
-              resultados inmediatos.
+              <b>El ciclo completo:</b> Naturaleza → Granja → Circuito Productivo →
+              Mercado → Monedas → Semillas → nueva producción.
             </li>
           </ul>
 
-          <h3>Consejos para el Aula</h3>
+          <h3>Preguntas guía para el aula</h3>
           <p>
-            El circuito funciona bien como cierre de la experiencia, después de
-            haber producido lana, frutas y verduras. Preguntas guía:
             <i
               >¿Qué pasa con la lana si no la tejemos? ¿Conviene vender la fruta
-              fresca o hacer mermelada? ¿Qué materiales usamos para la
-              manualidad y de dónde salieron? ¿En qué conviene gastar las
-              monedas? ¿Qué te gustaría lograr más adelante y qué decisiones
-              tomarías para conseguirlo?</i
+              fresca o hacer mermelada? ¿Qué materiales usamos para la manualidad y
+              de dónde salieron? ¿En qué conviene gastar las monedas? ¿Qué te
+              gustaría lograr más adelante y qué decisiones tomarías para
+              conseguirlo?</i
             >
           </p>
+
+          <h3>Conexiones con los otros escenarios</h3>
+          <ul>
+            <li>
+              <b>Circuito Productivo → Granja:</b> las monedas ganadas en el mercado
+              se reinvierten en semillas que vuelven a la huerta; el compost y el
+              humus vuelven al bosque.
+            </li>
+            <li>
+              <b>Circuito Productivo → Naturaleza:</b> los peces pescados y las
+              frutas polinizadas se venden en el mercado; el agua limpia del río
+              sostiene la producción.
+            </li>
+            <li>
+              <b>El ciclo completo:</b> Naturaleza → Granja → Circuito Productivo →
+              Mercado → Monedas → Semillas → nueva producción.
+            </li>
+          </ul>
         </div>
       </div>
     </div>
@@ -392,7 +680,7 @@
       class="modal-overlay"
       onclick="if (event.target === this) this.style.display = 'none';"
     >
-      <div class="modal-content" style="max-width: 620px">
+      <div class="modal-content">
         <button
           class="btn-close"
           onclick="document.getElementById('access-modal').style.display = 'none'"
@@ -444,7 +732,7 @@
       class="modal-overlay"
       onclick="if (event.target === this) this.style.display = 'none';"
     >
-      <div class="modal-content" style="max-width: 500px; text-align: center; border-color: #e8b923;">
+      <div class="modal-content">
         <button
           class="btn-close"
           onclick="document.getElementById('kimun-modal').style.display = 'none'"
@@ -452,23 +740,23 @@
           Cerrar ✖
         </button>
 
-        <div style="font-size: clamp(48px, 8vh, 70px); margin-bottom: 10px; clear: both;">🦉</div>
+        <div class="kimun-avatar">🦉</div>
 
-        <h2 style="color: var(--accent); margin-top: 0;">Kimün, la lechuza sabia</h2>
+        <h2 class="kimun-title">Kimün, la lechuza sabia</h2>
 
-        <div style="background: var(--bg-body); padding: 16px; border-radius: 16px; border: 2px solid var(--panel-border); position: relative; margin-top: 16px;">
-          <p style="font-size: clamp(15px, 2.2vh, 18px); color: var(--text-main); font-weight: 700; margin: 0;">
+        <div class="kimun-quote">
+          <p>
             "¡Mari mari! (¡Hola!) Soy Kimün 🦉, la lechuza sabia. Juntos vamos a aprender a cuidar la naturaleza, proteger a los animales y vivir una gran Aventura Agroecológica."
           </p>
         </div>
 
-        <button class="btn-start" style="margin-top: 25px; font-size: 18px; padding: 10px 30px;" onclick="document.getElementById('kimun-modal').style.display = 'none'">
+        <button class="btn-start kimun-cta" onclick="document.getElementById('kimun-modal').style.display = 'none'">
           ¡Vamos a jugar! 🚀
         </button>
       </div>
     </div>
     
-    <!-- MODAL TIENDA DE SEMILLAS -->
+    <!-- MODAL TIENDA AGROECOLÓGICA -->
     <div
       id="shop-modal"
       class="modal-overlay"
@@ -481,9 +769,17 @@
         >
           Cerrar ✖
         </button>
-        <h2>🛒 Tienda de Semillas</h2>
-        <p>Comprá semillas con las monedas que ganás en el mercado.</p>
+        <h2>🛒 Tienda Agroecológica</h2>
+        <p>Comprá semillas para la huerta o sumá más animales a tu corral con tus monedas.</p>
         <div class="shop-coins">🪙 <span id="shop-coins">0</span></div>
+        <div class="tabs-container" id="shop-tabs">
+          <button class="tab-btn active" onclick="switchShopTab('seeds')">
+            🌱 Semillas
+          </button>
+          <button class="tab-btn" onclick="switchShopTab('animals')">
+            🐑 Animales del Corral
+          </button>
+        </div>
         <div id="shop-grid"></div>
       </div>
     </div>
@@ -494,7 +790,7 @@
       class="modal-overlay"
       onclick="if (event.target === this) this.style.display = 'none';"
     >
-      <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-content">
         <button
           class="btn-close"
           onclick="document.getElementById('seeds-modal').style.display = 'none'"
@@ -503,9 +799,70 @@
         </button>
         <h2>🌱 Tus semillas guardadas</h2>
         <p>Estas son las semillas que tenés listas para plantar en la huerta:</p>
-        <div class="seed-box" style="margin-top: 12px;">
+        <div class="seed-box seeds-modal-box">
           <div id="seed-inventory-modal"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- MODAL FICHA EDUCATIVA DE FAUNA AUTÓCTONA -->
+    <div
+      id="fauna-modal"
+      class="modal-overlay"
+      onclick="if (event.target === this) this.style.display = 'none';"
+    >
+      <div class="modal-content">
+        <button
+          class="btn-close"
+          onclick="document.getElementById('fauna-modal').style.display = 'none'"
+        >
+          Cerrar ✖
+        </button>
+        <div class="fauna-header">
+          <div class="fauna-icon" id="fauna-modal-icon">🦌</div>
+          <div>
+            <h2 id="fauna-modal-name">Venado de las Pampas</h2>
+            <div class="fauna-sci" id="fauna-modal-sci">Ozotoceros bezoarticus</div>
+            <span class="fauna-badge" id="fauna-modal-role">Herbívoro de pastizales</span>
+          </div>
+        </div>
+        <div class="fauna-card">
+          <p id="fauna-modal-desc"></p>
+          <p class="fauna-habitat" id="fauna-modal-habitat"></p>
+        </div>
+        <div class="fauna-footer">
+          <span class="fauna-progress" id="fauna-modal-progress">🐾 Fichas descubiertas: 1/7</span>
+          <button
+            class="btn-start fauna-ok"
+            onclick="document.getElementById('fauna-modal').style.display = 'none'"
+          >
+            ¡Genial! 🌿
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL MEDALLERO DE LOGROS -->
+    <div
+      id="medals-modal"
+      class="modal-overlay"
+      onclick="if (event.target === this) this.style.display = 'none';"
+    >
+      <div class="modal-content">
+        <button
+          class="btn-close"
+          onclick="document.getElementById('medals-modal').style.display = 'none'"
+        >
+          Cerrar ✖
+        </button>
+        <h2>🏆 Medallero de Logros</h2>
+        <p>Descubrí y completá desafíos en Naturaleza, Granja y Circuito Productivo para ganar las 50 medallas.</p>
+        <div class="medals-summary">
+          <span id="medals-count-label">🏆 0 de 50 medallas desbloqueadas</span>
+          <div class="medals-bar"><div class="medals-bar-fill" id="medals-bar-fill"></div></div>
+        </div>
+        <div class="tabs-container" id="medals-tabs"></div>
+        <div id="medals-grid"></div>
       </div>
     </div>
 
@@ -587,6 +944,9 @@
       <button class="btn-ui" id="btn-shop" onclick="openShop()">
         🛒 Tienda
       </button>
+      <button class="btn-ui" id="btn-medals" onclick="openMedalsModal()">
+        🏆 Medallas <b id="s-medals">0/50</b>
+      </button>
       <button
         class="btn-ui"
         onclick="document.getElementById('about-modal').style.display = 'flex'"
@@ -610,7 +970,7 @@
         </div>
         <div class="side-panel-cards" id="cards-left"></div>
         <div class="panel-bottom-left">
-          <img src="logo-ministerio-azul.png" alt="Logo Oficial" class="logo-flotante">
+          <img src="logo_provisorio_kimun.jpg" alt="Kimün y su Aventura Agroecológica" class="logo-flotante">
         </div>
         <p id="msg" aria-live="polite"></p>
       </div>
@@ -626,6 +986,15 @@
             aria-label="Abrir ajustes"
           >
             ⚙️
+          </button>
+          <button
+            id="btn-skin"
+            class="floating-skin"
+            onclick="toggleSkin()"
+            title="Cambiar a estilo Pixel Art"
+            aria-label="Cambiar estilo gráfico"
+          >
+            🕹️
           </button>
           <button
             id="btn-seeds"
