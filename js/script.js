@@ -48,6 +48,7 @@ function resizeCanvas() {
   canvasScaleX = canvas.width / W;
   canvasScaleY = canvas.height / H;
   canvasScale = canvasScaleX;
+  if (typeof positionKimunBubble === "function") positionKimunBubble();
 }
 const EMOJI_FONT =
   '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol",sans-serif';
@@ -97,12 +98,15 @@ function toggleSkin() {
 function toggleTheme() {
   isLightTheme = !isLightTheme;
   const btn = document.getElementById("btn-theme");
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (isLightTheme) {
     document.body.classList.add("light-theme");
-    btn.innerHTML = "<span>☀️</span> Tema Claro";
+    if (btn) btn.innerHTML = "<span>☀️</span> Tema Claro";
+    if (metaTheme) metaTheme.setAttribute("content", "#dcecc9");
   } else {
     document.body.classList.remove("light-theme");
-    btn.innerHTML = "<span>🌙</span> Tema Oscuro";
+    if (btn) btn.innerHTML = "<span>🌙</span> Tema Oscuro";
+    if (metaTheme) metaTheme.setAttribute("content", "#141c24");
   }
   if (document.getElementById("shop-modal").style.display === "flex")
     renderShop();
@@ -148,7 +152,10 @@ function resetAccessibility() {
   document
     .querySelectorAll(".acc-btn")
     .forEach((b) => b.classList.remove("active"));
-  if (isLightTheme) toggleTheme();
+  if (typeof state !== "undefined" && state.guideMode) {
+    toggleGuideMode(false);
+  }
+  if (!isLightTheme) toggleTheme();
   requestAnimationFrame(resizeCanvas);
 }
 function switchAboutTab(index) {
@@ -2259,6 +2266,7 @@ const state = {
   harina: 0,
   compost: 3,
   humus: 0,
+  abonoConejo: 0,
   lana: 0,
   huevos: 0,
   peces: 0,
@@ -2274,6 +2282,8 @@ const state = {
     firesOut: 0,
     fishSpeciesCaught: new Set(),
     harvests: 0,
+    plantedCount: 0,
+    animalsCared: 0,
     farmZonesVisited: new Set(),
     recycledCount: 0,
     recycledTypes: new Set(),
@@ -2282,6 +2292,28 @@ const state = {
     wovenCount: 0,
     craftsCount: 0,
     seedsBought: 0,
+  },
+  guideMode: false,
+  guideReminderTimer: 0,
+  guideCompletedIds: new Set(),
+  kimunErrors: {
+    binWrong: 0,
+    animalNoFood: 0,
+    fishLowBalance: 0,
+    wormNotReady: 0,
+    plantNoCompost: 0,
+    plantNoSeeds: 0,
+    telarNoLana: 0,
+    telarNoHilo: 0,
+    procesarNoInput: 0,
+    creativeNoMaterial: 0,
+    burnedTreeNoCompost: 0,
+    marketNoProduct: 0,
+  },
+  tutorial: {
+    active: false,
+    step: 0,
+    completed: false,
   },
   seeds: {
     Frutilla: 3,
@@ -2704,6 +2736,650 @@ function showToast(message) {
   container.appendChild(toast);
   setTimeout(() => toast.remove(), 3100);
 }
+
+// =========================================================================
+// SISTEMA DE AYUDA DE KIMÜN (CAPAS 1, 2, 3 Y 4)
+// =========================================================================
+
+// ── CAPA 1: KIMÜN REACTIVO (REGLA DE LAS 3 VECES) ──
+const KIMUN_ERROR_MESSAGES = {
+  binWrong:
+    "Ese residuo no va ahí. Fijate el dibujito del tacho: orgánico 🍃, plástico 🧴, papel 📄, vidrio 🫙 o tecnología 🔋.",
+  animalNoFood:
+    "Los conejos comen verduras 🥕 y los animales grandes comen cereales 🌾. Plantá y cosechá en la Huerta (¡ya tenés semillas guardadas!).",
+  fishLowBalance:
+    "Dejá siempre al menos 3 peces en el dique: si no, el oxígeno baja y no se reproducen. La pesca sostenible cuida el futuro.",
+  wormNotReady:
+    "Las lombrices todavía están comiendo. Alimentalas con compost ♻️ (+20%) o con abono de conejo 🐰 (+40%, ¡vale el doble!) hasta llegar al 100%, y después juntás el humus 🪱.",
+  plantNoCompost:
+    "Para plantar necesitás 1 semilla + 1 compost. El compost sale del estiércol 💩 del corral, de clasificar residuos o convirtiendo tu abono de conejo 🐰 (+4♻️).",
+  plantNoSeeds:
+    "No te quedan semillas de ese cultivo. Podés comprar más en la Tienda 🛒 o conseguir semillas polinizando flores 🐝 en Naturaleza.",
+  telarNoLana:
+    "Para hilar necesitás lana 🧶. Esquilá ovejas 🐑 o llamas 🦙 en el Corral de la Granja y después volvé al Telar.",
+  telarNoHilo:
+    "Para tejer necesitás 2 hilos 🧵. Hacé click 5 veces en la rueca del Telar con lana para conseguir 1 hilo.",
+  procesarNoInput:
+    "Te falta materia prima para elaborar. Cosechá frutas, verduras o cereales en la Huerta (o polinizá flores 🐝 para juntar frutas).",
+  creativeNoMaterial:
+    "Te faltan materiales reciclados 📦. Juntá residuos en el río o el bosque y clasificalos en Reciclaje para crear manualidades 🎨.",
+  burnedTreeNoCompost:
+    "Para replantar un árbol quemado necesitás 1 Compost ♻️ o 1 Humus 🪱. Podés conseguirlos limpiando el Corral o reciclando en la Granja.",
+  marketNoProduct:
+    "Todavía no tenés el producto que pide este cliente. Podés elaborarlo en el Circuito Productivo o juntarlo en la Granja.",
+};
+
+let kimunBubbleTimeout = null;
+let kimunLastSpokeAt = 0;
+const kimunErrorLastSpoke = {};
+
+function positionKimunBubble() {
+  const bubble = document.getElementById("kimun-bubble");
+  const btn = document.getElementById("btn-kimun");
+  if (!bubble || bubble.hidden || !btn) return;
+
+  const rect = btn.getBoundingClientRect();
+  const bw = bubble.offsetWidth || 300;
+  const bh = bubble.offsetHeight || 100;
+  const margin = 10;
+
+  let left = rect.right + 10;
+  if (left + bw > window.innerWidth - margin) {
+    left = Math.max(margin, rect.left - bw - 10);
+  }
+  let top = rect.top;
+  if (top + bh > window.innerHeight - margin) {
+    top = Math.max(margin, window.innerHeight - bh - margin);
+  }
+  bubble.style.left = `${Math.round(left)}px`;
+  bubble.style.top = `${Math.round(top)}px`;
+}
+
+function hideKimunBubble() {
+  const bubble = document.getElementById("kimun-bubble");
+  const btn = document.getElementById("btn-kimun");
+  if (bubble) bubble.hidden = true;
+  if (btn) btn.classList.remove("kimun-speaking");
+  clearTimeout(kimunBubbleTimeout);
+}
+
+function kimunSpeak(message, duration = 8500) {
+  const bubble = document.getElementById("kimun-bubble");
+  const textEl = document.getElementById("kimun-bubble-text");
+  const btn = document.getElementById("btn-kimun");
+  if (!bubble || !textEl) return;
+
+  textEl.textContent = message;
+  bubble.hidden = false;
+  positionKimunBubble();
+
+  if (btn) {
+    btn.classList.remove("kimun-speaking");
+    void btn.offsetWidth;
+    btn.classList.add("kimun-speaking");
+  }
+  playSound("pop");
+  kimunLastSpokeAt = Date.now();
+  state.guideReminderTimer = 0;
+
+  clearTimeout(kimunBubbleTimeout);
+  kimunBubbleTimeout = setTimeout(() => {
+    hideKimunBubble();
+  }, duration);
+}
+
+function registerKimunError(errorKey) {
+  if (!state.kimunErrors || !(errorKey in state.kimunErrors)) return;
+  state.kimunErrors[errorKey]++;
+  if (state.kimunErrors[errorKey] < 3) return;
+
+  const now = Date.now();
+  const lastSame = kimunErrorLastSpoke[errorKey] || 0;
+  if (now - lastSame < 10000 || now - kimunLastSpokeAt < 3500) {
+    state.kimunErrors[errorKey] = 3;
+    return;
+  }
+  const msg = KIMUN_ERROR_MESSAGES[errorKey];
+  if (msg) {
+    kimunSpeak(msg, 9000);
+    kimunErrorLastSpoke[errorKey] = now;
+  }
+  state.kimunErrors[errorKey] = 0;
+}
+
+function resetKimunError(errorKey) {
+  if (state.kimunErrors && errorKey in state.kimunErrors) {
+    state.kimunErrors[errorKey] = 0;
+  }
+}
+
+// ── CAPA 2: BOTÓN 🦉 DINÁMICO ("¿QUÉ HAGO AHORA?") ──
+// Regla anti-sobreestimulación: Kimün prioriza siempre el escenario activo (los demás están congelados en pausa)
+function getKimunSuggestion() {
+  const n = state.nature;
+  const view = state.currentView;
+  const totalSeeds = Object.values(state.seeds).reduce((acc, v) => acc + (v || 0), 0);
+
+  if (view === "nature") {
+    if (n.trees.some((t) => t.estado === "fuego")) {
+      return {
+        text: "🔥 ¡Hay un foco de incendio en el Bosque! Tocalo rápido para apagarlo con agua antes de que se queme el árbol.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (n.isRaining) {
+      return {
+        text: "🌧️ Está lloviendo fuerte en Naturaleza. Esperá a que baje la crecida antes de acercarte al río o al dique. ¡Mientras tanto podés descansar o ir a la Granja!",
+        actionLabel: "Ir a Granja 🌾",
+        actionFn: () => switchView("farm"),
+      };
+    }
+    if (n.riverTrash.length > 0) {
+      return {
+        text: "🌊 El río tiene residuos flotando. Tocalos para sacarlos del agua y guardarlos en tu bolsa 🎒.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (n.fishes.length <= 3 || n.oxygen < 55) {
+      const lowPurity = n.riverPurity < 65;
+      return {
+        text: lowPurity
+          ? "🫧 El oxígeno del dique está bajo. Mantené el río limpio para que el agua vuelva a oxigenarse."
+          : "🐟 El dique necesita recuperar su equilibrio. Dejá que se reproduzcan los peces antes de volver a pescar.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (n.trees.some((t) => t.estado === "quemado")) {
+      return {
+        text: "🌱 Hay un árbol quemado en el Bosque. Tocalo para replantarlo usando 1 Compost ♻️ o 1 Humus 🪱.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (n.forestTrash.length > 0) {
+      return {
+        text: "🌲 Hay residuos en el césped del Bosque. Juntalos para tu bolsa 🎒 y así cuidar la fauna autóctona.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    return {
+      text: "✨ ¡Naturaleza está súper cuidada! Podés tocar los polinizadores 🐝 para conseguir frutas y semillas, o pasar tranquilo a la Granja (Naturaleza queda en pausa).",
+      actionLabel: "Ir a Granja 🌾",
+      actionFn: () => switchView("farm"),
+    };
+  }
+
+  if (view === "farm") {
+    if (state.plots.some((p) => p.estado === "listo")) {
+      return {
+        text: "🥕 ¡Tenés cultivos listos para cosechar en la Huerta! Tocalos para juntar alimentos, +2 semillas y restos orgánicos.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (state.animals.some((a) => a.hasPoop || a.food < 45 || a.water < 45 || a.clean < 45)) {
+      return {
+        text: "🐑 Los animales del Corral necesitan cuidados (agua, cepillado, comida o limpieza). Tocalos para que estén contentos.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (state.wormsReady) {
+      return {
+        text: "🪱 ¡Las lombrices terminaron! Tocá el cajón de la Lombricompostera para juntar tu Humus.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (state.abonoConejo > 0) {
+      return {
+        text: `🐰 Tenés ${state.abonoConejo} Abono de conejo. Podés usarlo en la Lombricompostera (vale el doble: +40% para Humus o +4 Compost ♻️) o venderlo aparte en el Mercado 🏪.`,
+        actionLabel: "Ir al Mercado 🏪",
+        actionFn: () => switchView("workshop"),
+      };
+    }
+    if (state.trash || state.trashBag.length > 0) {
+      return {
+        text: "♻️ Tenés residuos en tu bolsa 🎒 esperando clasificación. Lleválos al tacho correcto en Reciclaje para juntar materiales y compost.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (state.compost > 0 && totalSeeds > 0 && !state.plots.some((p) => p.estado === "creciendo")) {
+      return {
+        text: "🌱 Tenés compost ♻️ y semillas guardadas. Tocá una parcela vacía en la Huerta para plantar tu próxima cosecha.",
+        actionLabel: null,
+        actionFn: null,
+      };
+    }
+    if (state.monedas >= 15 && totalSeeds === 0) {
+      return {
+        text: `🪙 Tenés ${state.monedas} monedas y te quedaste sin semillas. ¡Pasá por la Tienda para comprar nuevas semillas!`,
+        actionLabel: "Abrir Tienda 🛒",
+        actionFn: () => openShop(),
+      };
+    }
+    return {
+      text: "✨ ¡La Granja está en orden! Cuando quieras podés pasar al Circuito Productivo o volver a Naturaleza (la Granja queda congelada en pausa).",
+      actionLabel: "Ir al Circuito 🏭",
+      actionFn: () => switchView("workshop"),
+    };
+  }
+
+  // Escenario activo: Circuito Productivo (workshop)
+  if (state.frutas >= 3 || state.verduras >= 3 || state.cereales >= 2) {
+    let detalle = "frutas 🍎 para hacer mermelada 🍯";
+    if (state.frutas < 3 && state.verduras >= 3) detalle = "verduras 🥕 para hacer conserva 🥫";
+    else if (state.frutas < 3 && state.verduras < 3 && state.cereales >= 2) detalle = "cereales 🌾 para moler harina 🥖";
+    return {
+      text: `🍯 ¡Tenés ${detalle}! Tocá los espacios de Procesados para elaborar y ganar más monedas.`,
+      actionLabel: null,
+      actionFn: null,
+    };
+  }
+  if (state.lana >= 1 || state.telar.hilo >= 2) {
+    return {
+      text: state.telar.hilo >= 2
+        ? "🧣 ¡Ya tenés 2 hilos! Tocá el botón Tejer en el Telar para crear un abrigo."
+        : "🧶 Tenés lana lista en el Telar. Hacé 5 toques en la rueca para conseguir 1 hilo 🧵.",
+      actionLabel: null,
+      actionFn: null,
+    };
+  }
+  if (state.materialReciclado >= 3) {
+    return {
+      text: "🎨 Tenés 3 materiales reciclados 📦. Transformalos en una manualidad única en Reciclaje Creativo.",
+      actionLabel: null,
+      actionFn: null,
+    };
+  }
+  const sellableCount =
+    state.telar.tejido +
+    state.huevos +
+    state.peces +
+    state.conservas.mermelada +
+    state.conservas.conserva +
+    state.harina +
+    state.creativo.manualidad +
+    state.humus +
+    state.abonoConejo;
+  if (sellableCount > 0) {
+    return {
+      text: "🏪 ¡Tenés productos listos para vender en el Mercado! Tocá a los clientes cuando lleguen para ganar monedas 🪙.",
+      actionLabel: null,
+      actionFn: null,
+    };
+  }
+  if (state.monedas >= 50 && !state.mercado.upgraded) {
+    return {
+      text: `🪙 ¡Juntaste ${state.monedas} monedas! Podés tocar "Mejorar x2" en el Mercado para duplicar tus precios, o abrir la Tienda.`,
+      actionLabel: "Abrir Tienda 🛒",
+      actionFn: () => openShop(),
+    };
+  }
+  return {
+    text: "✨ ¡Todo tranquilo en el Circuito Productivo! Cuando quieras, volvé a la Granja o a Naturaleza para juntar más cosechas, lana o abono.",
+    actionLabel: "Ir a Granja 🌾",
+    actionFn: () => switchView("farm"),
+  };
+}
+
+function getKimunPlaceInfo() {
+  if (state.currentView === "nature") {
+    return "🏞️ Estás en Naturaleza de San Luis.\nAcá cuidás el río 🌊, el dique 🐟, el bosque nativo 🌲 y los polinizadores 🐝. Todo lo que protegés acá ayuda al resto de la granja y completa el ciclo del agua ☀️→☁️→🌧️.";
+  }
+  if (state.currentView === "farm") {
+    return "🌾 Estás en la Granja Productiva Demostrativa \"Cruz de Piedra\".\nAcá cuidás a los animales 🐑, cultivás la huerta 🥕, clasificás residuos ♻️ y producís humus con las lombrices 🪱.";
+  }
+  return "🏭 Estás en el Circuito Productivo.\nAcá transformás tu producción en el Telar 🧶, Procesados 🍯 y Reciclaje Creativo 🎨, y vendés todo en el Mercado 🏪 para ganar monedas.";
+}
+
+function getKimunControlsInfo() {
+  return "🎮 Controles básicos:\n• Tocá los elementos del tablero para interactuar.\n• Usá las pestañas de arriba para cambiar entre Naturaleza, Granja y Circuito.\n• Los escenarios en los que no estás quedan congelados en pausa para que juegues sin apuro.\n• El compost ♻️, el humus 🪱 y el abono de conejo 🐰 nutren la huerta y el bosque.";
+}
+
+function openKimunModal() {
+  hideKimunBubble();
+  const modal = document.getElementById("kimun-modal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  showKimunTopic("next");
+}
+
+function closeKimunModal() {
+  const modal = document.getElementById("kimun-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function showKimunTopic(topic) {
+  const textEl = document.getElementById("kimun-modal-text");
+  const actionEl = document.getElementById("kimun-modal-action");
+  if (!textEl || !actionEl) return;
+
+  ["next", "place", "controls"].forEach((t) => {
+    const b = document.getElementById(`kimun-opt-${t}`);
+    if (b) b.classList.toggle("active", t === topic);
+  });
+
+  actionEl.innerHTML = "";
+  if (topic === "next") {
+    const sug = getKimunSuggestion();
+    textEl.textContent = sug.text;
+    if (sug.actionLabel && sug.actionFn) {
+      const btn = document.createElement("button");
+      btn.className = "kimun-quick-btn";
+      btn.textContent = sug.actionLabel;
+      btn.onclick = () => {
+        closeKimunModal();
+        sug.actionFn();
+      };
+      actionEl.appendChild(btn);
+    }
+  } else if (topic === "place") {
+    textEl.textContent = getKimunPlaceInfo();
+  } else {
+    textEl.textContent = getKimunControlsInfo();
+  }
+}
+
+// ── CAPA 3: TUTORIAL GUIADO CON KIMÜN (5 PASOS) ──
+const TUTORIAL_STEPS = [
+  {
+    step: 1,
+    title: "Bienvenida",
+    text: "¡Mari mari! Soy Kimün 🦉, tu guía. En 4 pasitos rápidos te muestro cómo cuidar la naturaleza y producir alimentos.",
+    primaryLabel: "¡Vamos! 🚀",
+  },
+  {
+    step: 2,
+    title: "Naturaleza · El Río",
+    text: "Tocá un residuo flotando en el Río 🌊 para sacarlo del agua y guardarlo en tu bolsa 🎒.",
+    requiredView: "nature",
+  },
+  {
+    step: 3,
+    title: "Granja · El Corral",
+    text: "¡Muy bien! Ahora en la Granja, tocá cualquier animal del Corral 🐑 para cuidarlo (darle agua, cepillarlo o alimentarlo).",
+    requiredView: "farm",
+  },
+  {
+    step: 4,
+    title: "Granja · Reciclaje",
+    text: "¡Excelente! Ahora clasificá el residuo de tu bolsa 🎒 tocando el tacho correcto en Reciclaje ♻️. ¡Fijate el dibujito!",
+    requiredView: "farm",
+  },
+  {
+    step: 5,
+    title: "Circuito Productivo",
+    text: "¡Genial! Ya dominás lo básico. Cuando juntes lana, cosechas o materiales, pasá por el Circuito Productivo 🏭 para elaborar y vender en el Mercado 🏪.",
+    primaryLabel: "¡Terminar tutorial! 🎉",
+  },
+];
+
+function startTutorial(manual = false) {
+  hideKimunBubble();
+  if (!manual) {
+    try {
+      if (sessionStorage.getItem("kimun_tutorial_seen") === "1") return;
+    } catch (_) {}
+  }
+  state.tutorial.active = true;
+  state.tutorial.step = 1;
+  state.tutorial.completed = false;
+  try {
+    sessionStorage.setItem("kimun_tutorial_seen", "1");
+  } catch (_) {}
+  renderTutorialBar();
+  playSound("pop");
+}
+
+function renderTutorialBar() {
+  const bar = document.getElementById("tutorial-bar");
+  if (!bar) return;
+  if (!state.tutorial.active || state.tutorial.step < 1 || state.tutorial.step > TUTORIAL_STEPS.length) {
+    bar.hidden = true;
+    return;
+  }
+  const cfg = TUTORIAL_STEPS[state.tutorial.step - 1];
+  const badge = document.getElementById("tutorial-step-badge");
+  const title = document.getElementById("tutorial-step-title");
+  const text = document.getElementById("tutorial-step-text");
+  const primaryBtn = document.getElementById("tutorial-primary-btn");
+  const skipBtn = document.getElementById("tutorial-skip-btn");
+
+  if (badge) badge.textContent = `Paso ${cfg.step} de ${TUTORIAL_STEPS.length}`;
+  if (title) title.textContent = cfg.title;
+  if (text) text.textContent = cfg.text;
+
+  let primaryLabel = cfg.primaryLabel || "";
+  if (cfg.requiredView && state.currentView !== cfg.requiredView) {
+    primaryLabel =
+      cfg.requiredView === "nature"
+        ? "Ir a Naturaleza 🏞️"
+        : cfg.requiredView === "farm"
+          ? "Ir a Granja 🌾"
+          : "Ir al Circuito 🏭";
+  }
+
+  if (primaryBtn) {
+    if (primaryLabel) {
+      primaryBtn.textContent = primaryLabel;
+      primaryBtn.hidden = false;
+    } else {
+      primaryBtn.hidden = true;
+    }
+  }
+  if (skipBtn) {
+    skipBtn.hidden = cfg.step === TUTORIAL_STEPS.length;
+  }
+  bar.hidden = false;
+}
+
+function handleTutorialPrimary() {
+  if (!state.tutorial.active) return;
+  const cfg = TUTORIAL_STEPS[state.tutorial.step - 1];
+  if (!cfg) return;
+
+  if (cfg.step === 1) {
+    state.tutorial.step = 2;
+    if (state.currentView !== "nature") switchView("nature");
+    // Garantizamos al menos un residuo visible en el río para que el paso 2 nunca se trabe
+    if (state.nature.riverTrash.length === 0 && !state.nature.isRaining) {
+      const pick = BASURA_INORGANICA[Math.floor(Math.random() * BASURA_INORGANICA.length)];
+      state.nature.riverTrash.push({
+        icon: pick.icon,
+        tipo: pick.tipo,
+        x: N1.x + 120,
+        y: N1.y + 130,
+        phase: Math.random() * 6,
+      });
+    }
+    renderTutorialBar();
+    playSound("pop");
+    return;
+  }
+
+  if (cfg.requiredView && state.currentView !== cfg.requiredView) {
+    switchView(cfg.requiredView);
+    renderTutorialBar();
+    return;
+  }
+
+  if (cfg.step === TUTORIAL_STEPS.length) {
+    endTutorial(false);
+  }
+}
+
+function advanceTutorial(expectedStep) {
+  if (!state.tutorial.active || state.tutorial.step !== expectedStep) return;
+  state.tutorial.step++;
+  if (state.tutorial.step === 3) {
+    if (state.currentView !== "farm") switchView("farm");
+  } else if (state.tutorial.step === 4) {
+    if (state.currentView !== "farm") switchView("farm");
+    if (!state.trash) {
+      if (state.trashBag.length === 0) {
+        collectToTrashBag(BASURA_INORGANICA[Math.floor(Math.random() * BASURA_INORGANICA.length)]);
+      }
+      nuevoResiduo();
+    }
+  } else if (state.tutorial.step > TUTORIAL_STEPS.length) {
+    endTutorial(false);
+    return;
+  }
+  playSound("success");
+  renderTutorialBar();
+}
+
+function endTutorial(skipped = false) {
+  state.tutorial.active = false;
+  state.tutorial.completed = true;
+  try {
+    sessionStorage.setItem("kimun_tutorial_seen", "1");
+  } catch (_) {}
+  renderTutorialBar();
+  if (!skipped) {
+    showToast("🦉 ¡Tutorial completado! Tocá a Kimün cuando necesites ayuda.");
+    playSound("success");
+  }
+}
+
+// ── CAPA 4: MODO GUÍA ON/OFF (AJUSTES + LISTA PROGRESIVA DE TAREAS) ──
+const GUIDE_STAGES = [
+  {
+    name: "Etapa 1 · Primeros pasos",
+    tasks: [
+      { id: "g_river", view: "nature", label: "Sacá un residuo del río 🌊", check: () => state.progress.riverCleaned >= 1 },
+      { id: "g_animal", view: "farm", label: "Cuidá a un animal del corral 🐑", check: () => state.progress.animalsCared >= 1 },
+      { id: "g_recycle", view: "farm", label: "Clasificá un residuo en Reciclaje ♻️", check: () => state.progress.recycledCount >= 1 },
+      { id: "g_plant", view: "farm", label: "Plantá una semilla en la Huerta 🌱", check: () => state.progress.plantedCount >= 1 },
+      { id: "g_harvest", view: "farm", label: "Cosechá un cultivo 🥕", check: () => state.progress.harvests >= 1 },
+    ],
+  },
+  {
+    name: "Etapa 2 · Ciclo productivo",
+    tasks: [
+      { id: "g_poll", view: "nature", label: "Polinizá una flor en Naturaleza 🐝", check: () => state.progress.pollinated >= 1 },
+      { id: "g_humus", view: "farm", label: "Juntá Humus de las lombrices 🪱", check: () => state.humus >= 1 || state.achievements.has("closed_cycle") },
+      { id: "g_craft", view: "workshop", label: "Elaborá un producto en el Circuito 🍯", check: () => state.progress.processedCount >= 1 || state.progress.wovenCount >= 1 || state.progress.craftsCount >= 1 },
+      { id: "g_sell", view: "workshop", label: "Vendé tu primer producto en el Mercado 🏪", check: () => state.productosVendidos >= 1 },
+      { id: "g_shop", view: "any", label: "Comprá semillas o un animal en la Tienda 🛒", check: () => state.progress.seedsBought >= 1 || state.animals.some((a) => (a.count || 1) > 1) },
+    ],
+  },
+];
+
+function getActiveGuideStage() {
+  const stage1Done = GUIDE_STAGES[0].tasks.every((t) => t.check());
+  return stage1Done ? GUIDE_STAGES[1] : GUIDE_STAGES[0];
+}
+
+function toggleGuideMode(forceVal) {
+  state.guideMode = typeof forceVal === "boolean" ? forceVal : !state.guideMode;
+  document.body.classList.toggle("guide-mode-on", state.guideMode);
+  const btn = document.getElementById("btn-guide");
+  if (btn) {
+    btn.innerHTML = state.guideMode
+      ? "<span>🦉</span> Modo guía: ON"
+      : "<span>🦉</span> Modo guía: OFF";
+    btn.classList.toggle("active", state.guideMode);
+  }
+  state.guideReminderTimer = 0;
+
+  if (state.guideMode) {
+    // Marcamos como ya conocidas las tareas que estaban cumplidas antes de encender el modo guía
+    GUIDE_STAGES.forEach((st) =>
+      st.tasks.forEach((t) => {
+        if (t.check()) state.guideCompletedIds.add(t.id);
+      }),
+    );
+    renderGuidePanel();
+    const stage = getActiveGuideStage();
+    const nextTask = stage.tasks.find((t) => !t.check());
+    if (nextTask) {
+      kimunSpeak(`¡Modo guía activado! Tu próximo paso: ${nextTask.label}`, 6500);
+    } else {
+      kimunSpeak("¡Modo guía activado! ¡Ya completaste todas las tareas de la aventura! 🏆", 6500);
+    }
+  } else {
+    const card = document.getElementById("guide-card");
+    if (card) card.hidden = true;
+  }
+}
+
+function renderGuidePanel() {
+  const card = document.getElementById("guide-card");
+  if (!card) return;
+  if (!state.guideMode) {
+    card.hidden = true;
+    return;
+  }
+
+  const stage = getActiveGuideStage();
+  let doneCount = 0;
+  let newlyCompleted = null;
+  let nextPending = null;
+
+  const itemsHTML = stage.tasks
+    .map((t) => {
+      const isDone = t.check();
+      if (isDone) {
+        doneCount++;
+        if (!state.guideCompletedIds.has(t.id)) {
+          state.guideCompletedIds.add(t.id);
+          newlyCompleted = t;
+        }
+      } else if (!nextPending) {
+        nextPending = t;
+      }
+      const cls = isDone ? "done" : nextPending === t ? "next" : "";
+      const icon = isDone ? "✅" : nextPending === t ? "👉" : "⬜";
+      return `<li class="guide-task-item ${cls}"><span>${icon}</span><span>${t.label}</span></li>`;
+    })
+    .join("");
+
+  const total = stage.tasks.length;
+  const sig = `${stage.name}|${doneCount}|${itemsHTML}`;
+  if (card.dataset.sig !== sig || card.hidden) {
+    card.innerHTML = `
+      <div class="guide-card-header">
+        <h3>🦉 Modo guía</h3>
+        <span class="guide-progress-pill">${doneCount}/${total}</span>
+      </div>
+      <p class="guide-stage-label">${stage.name}</p>
+      <ul class="guide-task-list">${itemsHTML}</ul>
+    `;
+    card.dataset.sig = sig;
+    card.hidden = false;
+  }
+
+  if (newlyCompleted && isPlaying) {
+    state.guideReminderTimer = 0;
+    if (nextPending) {
+      kimunSpeak(`¡Genial, completaste "${newlyCompleted.label}"! Ahora probá: ${nextPending.label}`, 7000);
+    } else if (stage === GUIDE_STAGES[1]) {
+      kimunSpeak("🏆 ¡Increíble! Completaste todas las metas del Modo guía. ¡Sos un guardián agroecológico!", 8500);
+    }
+  }
+}
+
+function updateGuideProgress(dt) {
+  if (!state.guideMode || state.tutorial.active) return;
+  state.guideReminderTimer += dt;
+  if (state.guideReminderTimer >= 38) {
+    state.guideReminderTimer = 0;
+    const stage = getActiveGuideStage();
+    const nextTask =
+      stage.tasks.find((t) => !t.check() && (t.view === state.currentView || t.view === "any")) ||
+      stage.tasks.find((t) => !t.check());
+    if (nextTask && Date.now() - kimunLastSpokeAt > 15000) {
+      kimunSpeak(`Recordatorio suave: ${nextTask.label}`, 6500);
+    }
+  }
+}
 let currentMedalFilter = "all";
 
 function checkSeedSovereignty() {
@@ -2886,6 +3562,7 @@ const STAT_FIELDS = [
   ["harina", "s-harina"],
   ["compost", "s-compost"],
   ["humus", "s-humus"],
+  ["abonoConejo", "s-abono-conejo"],
   ["lana", "s-lana"],
   ["materialReciclado", "s-material"],
   ["monedas", "s-monedas"],
@@ -2916,6 +3593,7 @@ function stats() {
       invModalEl.dataset.sig = seedsSig;
     }
   }
+  if (state.guideMode) renderGuidePanel();
 }
 let organicRecycleCounter = 0;
 function makeFarmOrganicScrap() {
@@ -2992,6 +3670,7 @@ function startGame() {
   setTimeout(() => {
     s.style.display = "none";
     resizeCanvas();
+    startTutorial(false);
   }, 500);
 }
 
@@ -3583,9 +4262,26 @@ function updateNature(dt) {
   });
 }
 
+function isAnyModalOpen() {
+  const modalIds = [
+    "about-modal",
+    "access-modal",
+    "kimun-modal",
+    "shop-modal",
+    "seeds-modal",
+    "fauna-modal",
+    "medals-modal",
+  ];
+  return modalIds.some((id) => {
+    const el = document.getElementById(id);
+    return el && el.style.display === "flex";
+  });
+}
+
 function update(dt) {
-  if (!isPlaying || document.hidden) return;
+  if (!isPlaying || document.hidden || isAnyModalOpen()) return;
   state.time += dt;
+  if (state.guideMode) updateGuideProgress(dt);
 
   for (let i = state.hints.length - 1; i >= 0; i--) {
     state.hints[i].life -= dt;
@@ -3609,10 +4305,10 @@ function update(dt) {
   if (state.selectingSeedFor !== null) return;
 
   state.animals.forEach((a) => {
-    a.food = Math.max(0, a.food - 0.9 * dt);
-    a.water = Math.max(0, a.water - 1.15 * dt);
-    if (a.hasPoop) a.clean = Math.max(0, a.clean - 1.8 * dt);
-    else a.clean = Math.max(0, a.clean - 0.65 * dt);
+    a.food = Math.max(0, a.food - 0.6 * dt);
+    a.water = Math.max(0, a.water - 0.75 * dt);
+    if (a.hasPoop) a.clean = Math.max(0, a.clean - 1.2 * dt);
+    else a.clean = Math.max(0, a.clean - 0.42 * dt);
     if (a.shake > 0) a.shake = Math.max(0, a.shake - dt);
     if (a.poopTimer > 0) {
       a.poopTimer -= dt;
@@ -3697,6 +4393,7 @@ const PRODUCT_INFO = {
   harina: { emoji: "🥖", basePrice: 40, label: "Harina" },
   manualidad: { emoji: "🎨", basePrice: 20, label: "Manualidad" },
   humus: { emoji: "🪱", basePrice: 15, label: "Humus" },
+  abonoConejo: { emoji: "🐰", basePrice: 28, label: "Abono conejo" },
 };
 const MARKET_ITEMS = [
   { key: "tejido", emoji: "🧣", label: "Tejidos" },
@@ -3707,6 +4404,7 @@ const MARKET_ITEMS = [
   { key: "harina", emoji: "🥖", label: "Harina" },
   { key: "manualidad", emoji: "🎨", label: "Manualidades" },
   { key: "humus", emoji: "🪱", label: "Humus" },
+  { key: "abonoConejo", emoji: "🐰", label: "Abono conejo" },
 ];
 
 function getInventory(type) {
@@ -3718,6 +4416,7 @@ function getInventory(type) {
   if (type === "harina") return state.harina;
   if (type === "manualidad") return state.creativo.manualidad;
   if (type === "humus") return state.humus;
+  if (type === "abonoConejo") return state.abonoConejo;
   return 0;
 }
 function decInventory(type) {
@@ -3729,6 +4428,7 @@ function decInventory(type) {
   if (type === "harina") state.harina--;
   if (type === "manualidad") state.creativo.manualidad--;
   if (type === "humus") state.humus--;
+  if (type === "abonoConejo") state.abonoConejo--;
 }
 
 const availableProducts = [];
@@ -3747,6 +4447,7 @@ function updateMarket(dt) {
   if (state.harina > 0) availableProducts.push("harina");
   if (state.creativo.manualidad > 0) availableProducts.push("manualidad");
   if (state.humus > 0) availableProducts.push("humus");
+  if (state.abonoConejo > 0) availableProducts.push("abonoConejo");
 
   let waitingCount = 0, usedSlot0 = false, usedSlot1 = false;
   for (const customer of m.customers) {
@@ -3806,8 +4507,10 @@ function serveCustomer(customer) {
       customer.y - 20,
       `Te falta ${PRODUCT_INFO[type].label} ${PRODUCT_INFO[type].emoji}`,
     );
+    registerKimunError("marketNoProduct");
     return;
   }
+  resetKimunError("marketNoProduct");
   const info = PRODUCT_INFO[type];
   const earned = info.basePrice * (state.mercado.upgraded ? 2 : 1);
 
@@ -3850,27 +4553,27 @@ function serveCustomer(customer) {
 
 const naturePanelLeft = `
   <div class="info-card"><h3>☀️ Ciclo del Agua y Río</h3><p>El agua limpia y los árboles sanos llenan la <span class="highlight">nube ☁️</span>. Al 100% llueve, apaga incendios y <span class="highlight">riega tu huerta</span>.</p><p>Sacá los residuos del río hacia tu <span class="highlight">bolsa 🎒</span>. Con lluvia fuerte, ¡no te acerques a la orilla!</p></div>
-  <div class="info-card"><h3>🌲 El Bosque (Abajo izq.)</h3><p>Tocá rápido los <span class="highlight">focos de incendio 🔥</span> para apagarlos con agua 💧. Si un árbol se quema, podés replantarlo con <b>Compost ♻️ o Humus 🪱</b>.</p><p>También juntá la basura del césped para tu bolsa 🎒.</p></div>
+  <div class="info-card"><h3>🌲 El Bosque</h3><p>Tocá rápido los <span class="highlight">focos de incendio 🔥</span> para apagarlos con agua 💧. Si un árbol se quema, podés replantarlo con <b>Compost ♻️ o Humus 🪱</b>.</p><p>También juntá la basura del césped para tu bolsa 🎒.</p></div>
 `;
 const naturePanelRight = `
-  <div class="info-card"><h3>🐟 El Dique (Arriba der.)</h3><p>Tocá un pez para pescarlo (<span class="highlight">+1 🐟</span>) y venderlo en el <b>Mercado</b>.</p><p><b>¡Cuidá el balance!</b> Dejá siempre al menos <span class="highlight">3 peces</span> para mantener el oxígeno 🫧 y esperá a que pase la crecida si llueve fuerte.</p></div>
-  <div class="info-card"><h3>🐝 Polinizadores (Abajo der.)</h3><p>Las abejas 🐝, mariposas 🦋 y escarabajos 🪲 polinizan las flores.</p><p>Tocalos para guiarlos hacia una flor y obtener <span class="highlight">frutas 🍎 y semillas 🌱</span>.</p></div>
+  <div class="info-card"><h3>🐟 El Dique</h3><p>Tocá un pez para pescarlo (<span class="highlight">+1 🐟</span>) y venderlo en el <b>Mercado</b>.</p><p><b>¡Cuidá el balance!</b> Dejá siempre al menos <span class="highlight">3 peces</span> para mantener el oxígeno 🫧 y esperá a que pase la crecida si llueve fuerte.</p></div>
+  <div class="info-card"><h3>🐝 Polinizadores</h3><p>Las abejas 🐝, mariposas 🦋 y escarabajos 🪲 polinizan las flores.</p><p>Tocalos para guiarlos hacia una flor y obtener <span class="highlight">frutas 🍎 y semillas 🌱</span>.</p></div>
 `;
 const farmPanelLeft = `
-  <div class="info-card"><h3>🐑 El Corral</h3><p>Los animales grandes comen <span class="highlight">cereales y forraje</span> (maíz, trigo, hierbas). Los conejos comen <span class="highlight">verduras</span>. Si no les das, se ponen tristes.</p><p>También juntá su <span class="highlight">estiércol 💩</span> para el compost y esquilá ovejas/llamas para <span class="highlight">lana 🧶</span>.</p></div>
+  <div class="info-card"><h3>🐑 El Corral</h3><p>Los animales grandes comen <span class="highlight">cereales y forraje</span>. Los conejos comen <span class="highlight">verduras</span> y dan <span class="highlight">Abono de conejo 🐰</span> (vale el doble para Humus/Compost o se vende aparte).</p><p>Juntá el estiércol 💩 y esquilá ovejas/llamas para <span class="highlight">lana 🧶</span>.</p></div>
   <div class="info-card"><h3>♻️ Reciclaje</h3><p>Clasificá los residuos que juntaste en tu <span class="highlight">bolsa 🎒</span> en el río y el bosque.</p><p>Separar la basura <span class="highlight">limpia el río</span> y te da materiales para el <b>taller creativo</b>.</p></div>
 `;
 const farmPanelRight = `
   <div class="info-card"><h3>🌱 La Huerta Dividida</h3><p>Arriba: 🍎 Frutas y 🥕 Verduras (para conservas y conejos).<br>Abajo: 🌾 Cereales y Forraje (para animales y harina).</p><div class="seed-box seed-inventory-box"><h4>🌱 Tus semillas guardadas:</h4><div id="seed-inventory"></div></div></div>
-  <div class="info-card"><h3>🪱 Lombrices</h3><p> Y alimentá a las lombrices con orgánicos para conseguir <span class="highlight">Humus</span>, que se vende en el mercado.</p></div>
+  <div class="info-card"><h3>🪱 Lombrices</h3><p>Alimentá a las lombrices con compost (+20%) o con <span class="highlight">Abono de conejo 🐰</span> (+40% para Humus o +4 Compost ♻️).</p></div>
 `;
 const workshopPanelLeft = `
-  <div class="info-card"><h3>🧶 El Telar (Arriba izq.)</h3><p>La <span class="highlight">lana 🧶</span> de ovejas y llamas se <b>hila</b> y se <b>teje</b>.</p><p><b>Click en la rueca de madera</b> (5 veces = 1 hilo) y después <b>2 hilos → 1 tejido</b>.</p><p>¡Cada paso agrega valor!</p></div>
-  <div class="info-card"><h3>🎨 Reciclaje Creativo (Abajo izq.)</h3><p>El <span class="highlight">plástico, papel y vidrio</span> no son basura: con imaginación se transforman en algo nuevo.</p><p><b>3 materiales 📦 → 1 manualidad 🎨</b>.</p></div>
+  <div class="info-card"><h3>🧶 El Telar</h3><p>La <span class="highlight">lana 🧶</span> de ovejas y llamas se <b>hila</b> y se <b>teje</b>.</p><p><b>Click en la rueca de madera</b> (5 veces = 1 hilo) y después <b>2 hilos → 1 tejido</b>.</p><p>¡Cada paso agrega valor!</p></div>
+  <div class="info-card"><h3>🎨 Reciclaje Creativo</h3><p>El <span class="highlight">plástico, papel y vidrio</span> no son basura: con imaginación se transforman en algo nuevo.</p><p><b>3 materiales 📦 → 1 manualidad 🎨</b>.</p></div>
 `;
 const workshopPanelRight = `
-  <div class="info-card"><h3>🍯 Procesados (Arriba der.)</h3><p>Las <span class="highlight">frutas</span> se hacen mermelada. Las <span class="highlight">verduras</span>, conserva. Los <span class="highlight">cereales</span> se muelen para hacer <b>harina 🥖</b>.</p><p><b>Recetas:</b> 3 frutas → 🍯 · 3 verduras → 🥫 · 2 cereales → 🥖</p></div>
-  <div class="info-card"><h3>🏪 El Mercado (Abajo der.)</h3><p>Los clientes aparecen solos. ¡Vendé todo lo que produzcas!</p><div class="seed-box"><h4>🔁 El ciclo completo:</h4><p style="font-size: 13px; line-height: 1.5; margin: 0;">Naturaleza → Granja → Taller → Mercado → Monedas → Semillas</p></div></div>
+  <div class="info-card"><h3>🍯 Procesados</h3><p>Las <span class="highlight">frutas</span> se hacen mermelada. Las <span class="highlight">verduras</span>, conserva. Los <span class="highlight">cereales</span> se muelen para hacer <b>harina 🥖</b>.</p><p><b>Recetas:</b> 3 frutas → 🍯 · 3 verduras → 🥫 · 2 cereales → 🥖</p></div>
+  <div class="info-card"><h3>🏪 El Mercado</h3><p>Los clientes aparecen solos. ¡Vendé todo lo que produzcas!</p><div class="seed-box"><h4>🔁 El ciclo completo:</h4><p style="font-size: 13px; line-height: 1.5; margin: 0;">Naturaleza → Granja → Taller → Mercado → Monedas → Semillas</p></div></div>
 `;
 
 function switchView(view) {
@@ -3879,6 +4582,8 @@ function switchView(view) {
   state.workshopMode = view === "workshop";
   state.selectingSeedFor = null;
   state.hints = [];
+  state.particles = [];
+  hideKimunBubble();
   document.getElementById("shop-modal").style.display = "none";
   document
     .querySelectorAll(".view-tab")
@@ -3921,6 +4626,15 @@ function switchView(view) {
       decir("🌱 ¡A cuidar la granja agroecológica!");
     }
   }
+  if (state.tutorial.active) {
+    if (view === "farm" && state.tutorial.step === 4 && !state.trash) {
+      if (state.trashBag.length === 0) {
+        collectToTrashBag(BASURA_INORGANICA[Math.floor(Math.random() * BASURA_INORGANICA.length)]);
+      }
+      nuevoResiduo();
+    }
+    renderTutorialBar();
+  }
   requestAnimationFrame(resizeCanvas);
 }
 
@@ -3929,7 +4643,7 @@ const ANIMAL_SHOP_CONFIG = {
     base: 100,
     step: 50,
     max: 5,
-    desc: "Más compost ♻️ y alimento 🪱 al limpiar",
+    desc: "Produce Abono de conejo 🐰 (x2 en Humus/Compost o vendelo aparte)",
   },
   gallina: {
     base: 120,
@@ -4053,7 +4767,7 @@ function buySeed(name, price) {
 
 const stationButtons = [];
 let clickableAreas = [];
-function stationButton(x, y, w, h, label, enabled, onClick, disabledHint) {
+function stationButton(x, y, w, h, label, enabled, onClick, disabledHint, onDisabledClick) {
   if (!pixelSkin) {
     ctx.fillStyle = enabled ? "rgba(46, 125, 50, 0.28)" : "rgba(0, 0, 0, 0.1)";
     rrect(x, y + 2, w, h, 12);
@@ -4103,7 +4817,10 @@ function stationButton(x, y, w, h, label, enabled, onClick, disabledHint) {
   } else if (disabledHint) {
     stationButtons.push({
       x, y, w, h,
-      onClick: () => showHint(x + w / 2, y + h / 2, disabledHint),
+      onClick: () => {
+        showHint(x + w / 2, y + h / 2, disabledHint);
+        if (onDisabledClick) onDisabledClick();
+      },
     });
   }
 }
@@ -4229,8 +4946,10 @@ function renderTelar() {
   addClickable({ x: centerX - 54, y: wheelY - 50, w: 108, h: 100 }, () => {
     if (state.lana <= 0) {
       showHint(centerX, wheelY, "Te falta lana 🧶 — esquilá 🐑 o 🦙 en la Granja");
+      registerKimunError("telarNoLana");
       return;
     }
+    resetKimunError("telarNoLana");
     s.spin += 20;
     s.wheelAngle += 1;
     playSound("pop");
@@ -4288,6 +5007,7 @@ function renderTelar() {
       s.tejido++;
       state.puntos += 15;
       state.progress.wovenCount++;
+      resetKimunError("telarNoHilo");
       unlockAchievement("first_tejido");
       if (state.progress.wovenCount >= 5) unlockAchievement("weaver");
       playSound("success");
@@ -4296,6 +5016,7 @@ function renderTelar() {
       stats();
     },
     "Necesitás 2 hilos 🧵 (hilá lana en la rueca)",
+    () => registerKimunError("telarNoHilo"),
   );
 }
 
@@ -4320,8 +5041,10 @@ function renderConservas() {
       onSlotClick: (i, sx, sy) => {
         if (state.frutas <= 0) {
           showHint(sx, sy, "Te faltan frutas 🍎 (cosechá o polinizá)");
+          registerKimunError("procesarNoInput");
           return;
         }
+        resetKimunError("procesarNoInput");
         state.frutas--;
         s.mermeladaSlots[i] = true;
         playSound("chop");
@@ -4352,8 +5075,10 @@ function renderConservas() {
       onSlotClick: (i, sx, sy) => {
         if (state.verduras <= 0) {
           showHint(sx, sy, "Te faltan verduras 🥕 (plantá arriba en la Huerta)");
+          registerKimunError("procesarNoInput");
           return;
         }
+        resetKimunError("procesarNoInput");
         state.verduras--;
         s.conservaSlots[i] = true;
         playSound("chop");
@@ -4384,8 +5109,10 @@ function renderConservas() {
       onSlotClick: (i, sx, sy) => {
         if (state.cereales <= 0) {
           showHint(sx, sy, "Te faltan cereales 🌾 (plantá abajo en la Huerta)");
+          registerKimunError("procesarNoInput");
           return;
         }
+        resetKimunError("procesarNoInput");
         state.cereales--;
         s.harinaSlots[i] = true;
         playSound("chop");
@@ -4551,8 +5278,10 @@ function renderCreativo() {
       addClickable({ x: mx - 40, y: slotY - 40, w: 80, h: 80 }, () => {
         if (state.materialReciclado <= 0) {
           showHint(mx, slotY, "Te falta material 📦 — reciclá en la Granja");
+          registerKimunError("creativeNoMaterial");
           return;
         }
+        resetKimunError("creativeNoMaterial");
         state.materialReciclado--;
         s.used++;
         playSound("chop");
@@ -4652,30 +5381,30 @@ function renderMercado() {
   ctx.fill();
   texto("📦 Stock y Precios", invX + invW / 2, P.y + 49, 13, "#2b2b3d", "center", "900");
 
-  let iy = P.y + 72;
+  let iy = P.y + 68;
   MARKET_ITEMS.forEach((item) => {
     const count = getInventory(item.key);
     const unitPrice = PRODUCT_INFO[item.key].basePrice * priceMult;
 
     ctx.fillStyle = count > 0 ? "#ffffff" : "rgba(255, 255, 255, 0.72)";
-    rrect(invX, iy - 12, invW, 24, 7);
+    rrect(invX, iy - 10.5, invW, 21.5, 6);
     ctx.fill();
     if (count > 0) {
       ctx.strokeStyle = "#c8e6c9";
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     }
 
-    emoji(item.emoji, invX + 16, iy, 17);
-    texto(item.label, invX + 30, iy + 4.5, 12.5, count > 0 ? "#2b2b3d" : "#788292", "left", "800");
-    texto(`${unitPrice}🪙`, invX + 166, iy + 4.5, 11, "#b45309", "right", "800");
+    emoji(item.emoji, invX + 15, iy, 15.5);
+    texto(item.label, invX + 28, iy + 4, 11.8, count > 0 ? "#2b2b3d" : "#788292", "left", "800");
+    texto(`${unitPrice}🪙`, invX + 168, iy + 4, 10.8, "#b45309", "right", "800");
 
     ctx.fillStyle = count > 0 ? "#e8f5e9" : "#f1f3f5";
-    rrect(invX + 174, iy - 9, 36, 18, 6);
+    rrect(invX + 174, iy - 8, 36, 16.5, 5);
     ctx.fill();
-    texto(`x${count}`, invX + 192, iy + 4, 11.5, count > 0 ? "#2e7d32" : "#9aa3af", "center", "900");
+    texto(`x${count}`, invX + 192, iy + 3.5, 11, count > 0 ? "#2e7d32" : "#9aa3af", "center", "900");
 
-    iy += 27.5;
+    iy += 24.5;
   });
 
   // Columna derecha: Puesto de feria con toldo a rayas y mostrador de madera
@@ -5244,6 +5973,7 @@ function renderRio() {
       spawnParticles(item.x, iy, 6, ["💧", "🎒", "✨"]);
       decir(`🌊 ¡Sacaste ${item.icon} del río! Guardado en tu 🎒 bolsa para reciclar en la Granja.`);
       stats();
+      advanceTutorial(2);
     });
   });
 
@@ -5393,8 +6123,10 @@ function renderDique() {
           "⚠️ ¡Cuidemos el equilibrio del dique! Esperá a que se reproduzcan antes de pescar más.",
           "#ffb040",
         );
+        registerKimunError("fishLowBalance");
         return;
       }
+      resetKimunError("fishLowBalance");
       const spName = f.nombre || "Pez";
       n.fishes.splice(idx, 1);
       state.peces += 1;
@@ -5453,96 +6185,214 @@ let CLASSIC_FOX_BITMAP = null;
 function getCachedClassicFox() {
   if (CLASSIC_FOX_BITMAP) return CLASSIC_FOX_BITMAP;
   const off = document.createElement("canvas");
-  off.width = 96;
-  off.height = 96;
+  off.width = 192;
+  off.height = 160;
   const c = off.getContext("2d");
   c.save();
-  c.translate(48, 52);
-  // Cola esponjosa hacia la derecha con punta blanca/crema
-  c.fillStyle = "#8d7b68";
-  c.beginPath();
-  c.moveTo(10, 4);
-  c.quadraticCurveTo(32, -8, 36, 4);
-  c.quadraticCurveTo(34, 16, 14, 12);
-  c.closePath();
-  c.fill();
-  c.fillStyle = "#f5efe6";
-  c.beginPath();
-  c.ellipse(32, 3, 7, 5, 0.2, 0, Math.PI * 2);
-  c.fill();
-  // Patas traseras y delanteras
-  c.strokeStyle = "#4a3f35";
-  c.lineWidth = 4.5;
+  c.scale(2, 2);
+  c.translate(48, 44);
+  c.lineJoin = "round";
   c.lineCap = "round";
-  [
-    [-9, 10, -11, 24],
-    [-3, 11, -4, 24],
-    [8, 10, 8, 24],
-    [14, 10, 16, 24],
-  ].forEach(([x1, y1, x2, y2]) => {
+  const INK = "#2b241f";
+
+  // 1. Cola esponjosa en S hacia la derecha (gris-canela + punta oscura + mechón crema)
+  c.fillStyle = "#9b8977";
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.moveTo(14, 3);
+  c.bezierCurveTo(26, -12, 41, -10, 42, 0);
+  c.bezierCurveTo(43, 12, 27, 17, 13, 10);
+  c.closePath();
+  c.fill();
+  c.stroke();
+
+  // Sombra dorsal de la cola + punta crema esponjosa
+  c.save();
+  c.clip();
+  c.fillStyle = "#5b534c";
+  c.beginPath();
+  c.ellipse(26, -3, 13, 4.8, -0.18, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#faf5ec";
+  c.beginPath();
+  c.moveTo(31, -8);
+  c.quadraticCurveTo(35, 1, 31, 12);
+  c.lineTo(45, 12);
+  c.lineTo(45, -10);
+  c.closePath();
+  c.fill();
+  c.restore();
+  // Remarcamos contorno de la cola
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.moveTo(14, 3);
+  c.bezierCurveTo(26, -12, 41, -10, 42, 0);
+  c.bezierCurveTo(43, 12, 27, 17, 13, 10);
+  c.closePath();
+  c.stroke();
+
+  // 2. Patas lejanas (más oscuras para dar profundidad)
+  const drawFoxLeg = (points, fill, pawFill) => {
+    c.fillStyle = fill;
+    c.strokeStyle = INK;
+    c.lineWidth = 1.9;
     c.beginPath();
-    c.moveTo(x1, y1);
-    c.lineTo(x2, y2);
+    c.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) c.lineTo(points[i][0], points[i][1]);
+    c.closePath();
+    c.fill();
     c.stroke();
-  });
-  // Cuerpo ágil de zorro gris serrano (gris-canela + pecho crema)
-  c.fillStyle = "#a38f7a";
+    const last = points[points.length - 1];
+    const prev = points[points.length - 2];
+    const px = (last[0] + prev[0]) / 2;
+    const py = Math.max(last[1], prev[1]);
+    c.fillStyle = pawFill;
+    c.beginPath();
+    c.ellipse(px - 1, py, 3.3, 2.2, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  };
+
+  drawFoxLeg([[-6, 9], [-1, 9], [-3, 23], [-7, 23]], "#9a653d", "#332c28");
+  drawFoxLeg([[9, 9], [14, 9], [17, 23], [13, 23]], "#8d5b37", "#332c28");
+
+  // 3. Cuerpo estilizado de zorro gris serrano (torso + cuello fluido)
+  c.fillStyle = "#a3978a";
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
   c.beginPath();
-  c.ellipse(3, 5, 17, 10, 0, 0, Math.PI * 2);
-  c.fill();
-  c.fillStyle = "#7a6b5d";
-  c.beginPath();
-  c.ellipse(4, 1, 14, 5.5, 0, 0, Math.PI * 2);
-  c.fill();
-  c.fillStyle = "#f5efe6";
-  c.beginPath();
-  c.ellipse(-8, 7, 7, 6.5, 0.2, 0, Math.PI * 2);
-  c.fill();
-  // Orejas grandes puntiagudas (típicas del zorro gris serrano)
-  c.fillStyle = "#8d7b68";
-  c.beginPath();
-  c.moveTo(-18, -10);
-  c.lineTo(-22, -26);
-  c.lineTo(-10, -15);
+  c.moveTo(-16, -2);
+  c.bezierCurveTo(-13, -11, -3, -10, 4, -7);
+  c.bezierCurveTo(13, -6, 20, -2, 19, 6);
+  c.bezierCurveTo(18, 13, 8, 14, -4, 13);
+  c.bezierCurveTo(-13, 12, -18, 6, -16, -2);
   c.closePath();
   c.fill();
+
+  // Sombreado dorsal gris plata-carbón + flanco canela + pecho crema
+  c.save();
+  c.clip();
+  c.fillStyle = "#6c6864";
   c.beginPath();
-  c.moveTo(-9, -11);
-  c.lineTo(-9, -25);
-  c.lineTo(-2, -13);
+  c.ellipse(4, -4, 17, 6.5, 0.08, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#c5895b";
+  c.beginPath();
+  c.ellipse(-6, 5, 11, 7, 0.15, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#faf5ec";
+  c.beginPath();
+  c.ellipse(-12, 6, 7.5, 8.5, 0.2, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.ellipse(3, 13, 14, 4.5, 0, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.moveTo(-16, -2);
+  c.bezierCurveTo(-13, -11, -3, -10, 4, -7);
+  c.bezierCurveTo(13, -6, 20, -2, 19, 6);
+  c.bezierCurveTo(18, 13, 8, 14, -4, 13);
+  c.bezierCurveTo(-13, 12, -18, 6, -16, -2);
+  c.closePath();
+  c.stroke();
+
+  // 4. Patas cercanas (delantera y trasera musculosa con botitas oscuras)
+  drawFoxLeg([[-12, 8], [-7, 9], [-10, 24], [-14, 24]], "#c7895a", "#2b241f");
+  drawFoxLeg([[6, 6], [13, 6], [12, 15], [14, 24], [10, 24], [7, 15]], "#bd8154", "#2b241f");
+
+  // 5. Oreja trasera (grande, puntiaguda, dorso canela-gris)
+  c.fillStyle = "#b5784c";
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(-12, -13);
+  c.lineTo(-9, -29);
+  c.lineTo(-3, -14);
   c.closePath();
   c.fill();
-  c.fillStyle = "#e8cfc0";
+  c.stroke();
+
+  // 6. Cabeza triangular afilada con hocico fino mirando a la izquierda
+  c.fillStyle = "#ba8761";
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
   c.beginPath();
-  c.moveTo(-17, -12);
-  c.lineTo(-20, -22);
-  c.lineTo(-12, -15);
+  c.moveTo(-34, -6);
+  c.quadraticCurveTo(-26, -12, -18, -16);
+  c.quadraticCurveTo(-8, -17, -6, -8);
+  c.quadraticCurveTo(-6, 1, -16, 1);
+  c.quadraticCurveTo(-26, 0, -34, -4);
   c.closePath();
   c.fill();
-  // Cabeza triangular + hocico fino mirando a la izquierda
-  c.fillStyle = "#b0967b";
+
+  // Mejilla y parte baja del hocico crema + coronilla gris
+  c.save();
+  c.clip();
+  c.fillStyle = "#8a827a";
   c.beginPath();
-  c.ellipse(-14, -7, 11, 8.5, -0.1, 0, Math.PI * 2);
+  c.ellipse(-13, -14, 10, 5.5, -0.1, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = "#f5efe6";
+  c.fillStyle = "#faf5ec";
   c.beginPath();
-  c.moveTo(-28, -4);
-  c.quadraticCurveTo(-20, 2, -10, -1);
-  c.lineTo(-16, -7);
+  c.moveTo(-35, -5);
+  c.quadraticCurveTo(-24, -4, -17, -7);
+  c.quadraticCurveTo(-11, -7, -6, -2);
+  c.lineTo(-6, 4);
+  c.lineTo(-35, 4);
   c.closePath();
   c.fill();
-  // Naricita y ojo brillante
-  c.fillStyle = "#1f2937";
+  c.restore();
+
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
   c.beginPath();
-  c.arc(-28, -4.5, 2.5, 0, Math.PI * 2);
+  c.moveTo(-34, -6);
+  c.quadraticCurveTo(-26, -12, -18, -16);
+  c.quadraticCurveTo(-8, -17, -6, -8);
+  c.quadraticCurveTo(-6, 1, -16, 1);
+  c.quadraticCurveTo(-26, 0, -34, -4);
+  c.closePath();
+  c.stroke();
+
+  // 7. Oreja delantera grande con interior crema rosado
+  c.fillStyle = "#c98a5b";
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(-20, -14);
+  c.lineTo(-22, -31);
+  c.lineTo(-11, -17);
+  c.closePath();
   c.fill();
+  c.stroke();
+  c.fillStyle = "#f7e3d4";
   c.beginPath();
-  c.arc(-18, -8.5, 2.2, 0, Math.PI * 2);
+  c.moveTo(-18.5, -16);
+  c.lineTo(-20.2, -26.5);
+  c.lineTo(-13.5, -18);
+  c.closePath();
+  c.fill();
+
+  // 8. Naricita oscura, sonrisa sutil y ojo expresivo brillante
+  c.fillStyle = "#1e1b18";
+  c.beginPath();
+  c.ellipse(-34, -5.2, 2.7, 2.1, -0.15, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#1e293b";
+  c.beginPath();
+  c.arc(-20.5, -9.8, 2.5, 0, Math.PI * 2);
   c.fill();
   c.fillStyle = "#ffffff";
   c.beginPath();
-  c.arc(-18.6, -9.2, 0.8, 0, Math.PI * 2);
+  c.arc(-21.3, -10.6, 0.95, 0, Math.PI * 2);
   c.fill();
+
   c.restore();
   CLASSIC_FOX_BITMAP = off;
   return off;
@@ -5550,82 +6400,183 @@ function getCachedClassicFox() {
 
 function drawClassicFox(x, y, size) {
   const bmp = getCachedClassicFox();
-  const dim = size * 1.48;
-  ctx.drawImage(bmp, x - dim / 2, y - dim / 2, dim, dim);
+  const dw = size * 1.72;
+  const dh = dw * (bmp.height / bmp.width);
+  ctx.drawImage(bmp, x - dw / 2, y - dh / 2, dw, dh);
 }
 
 let CLASSIC_CONDOR_BITMAP = null;
 function getCachedClassicCondor() {
   if (CLASSIC_CONDOR_BITMAP) return CLASSIC_CONDOR_BITMAP;
   const off = document.createElement("canvas");
-  off.width = 112;
-  off.height = 96;
+  off.width = 224;
+  off.height = 176;
   const c = off.getContext("2d");
   c.save();
-  c.translate(56, 52);
-  // Ala trasera (superior) desplegada con banda blanca
-  c.fillStyle = "#18181b";
+  c.scale(2, 2);
+  c.translate(56, 46);
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  const INK = "#0f172a";
+
+  // 1. Ala trasera (superior) amplia con plumas primarias "en dedos" características del cóndor
+  c.fillStyle = "#171c26";
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
   c.beginPath();
-  c.moveTo(-4, -2);
-  c.quadraticCurveTo(10, -34, 34, -24);
-  c.quadraticCurveTo(28, -4, 10, 4);
+  c.moveTo(-8, -3);
+  c.bezierCurveTo(-2, -22, 12, -34, 28, -35);
+  // 5 plumas primarias abiertas en la punta del ala
+  c.lineTo(39, -37);
+  c.lineTo(32, -31);
+  c.lineTo(42, -31);
+  c.lineTo(33, -26);
+  c.lineTo(41, -24);
+  c.lineTo(31, -21);
+  c.lineTo(37, -17);
+  c.lineTo(27, -15);
+  c.quadraticCurveTo(18, -6, 6, 1);
   c.closePath();
   c.fill();
+  c.stroke();
+
+  // Banda blanca plateada inconfundible en el ala superior
   c.fillStyle = "#f8fafc";
   c.beginPath();
-  c.ellipse(14, -14, 12, 4.5, -0.5, 0, Math.PI * 2);
-  c.fill();
-  // Cola en abanico
-  c.fillStyle = "#1f2937";
-  c.beginPath();
-  c.moveTo(12, 2);
-  c.lineTo(36, 10);
-  c.lineTo(32, 19);
-  c.lineTo(10, 12);
+  c.moveTo(0, -8);
+  c.quadraticCurveTo(12, -24, 27, -25);
+  c.quadraticCurveTo(23, -15, 9, -4);
   c.closePath();
   c.fill();
-  // Cuerpo oscuro estilizado
-  c.fillStyle = "#111827";
+  c.strokeStyle = "#cbd5e1";
+  c.lineWidth = 1;
+  c.stroke();
+
+  // 2. Cola ancha en abanico con plumas marcadas
+  c.fillStyle = "#1e2430";
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
   c.beginPath();
-  c.ellipse(2, 4, 17, 8, 0.1, 0, Math.PI * 2);
-  c.fill();
-  // Ala delantera (inferior) desplegada con plumas primarias y banda blanca
-  c.fillStyle = "#1f2937";
-  c.beginPath();
-  c.moveTo(-2, 4);
-  c.quadraticCurveTo(8, 28, 30, 30);
-  c.quadraticCurveTo(26, 12, 10, 4);
+  c.moveTo(14, 1);
+  c.lineTo(40, 3);
+  c.lineTo(42, 8);
+  c.lineTo(39, 13);
+  c.lineTo(35, 17);
+  c.lineTo(13, 11);
   c.closePath();
   c.fill();
-  c.fillStyle = "#e2e8f0";
+  c.stroke();
+  c.strokeStyle = "rgba(255,255,255,0.16)";
+  c.lineWidth = 1;
   c.beginPath();
-  c.ellipse(12, 16, 10, 3.5, 0.55, 0, Math.PI * 2);
+  c.moveTo(18, 5); c.lineTo(39, 7);
+  c.moveTo(18, 8); c.lineTo(37, 12);
+  c.stroke();
+
+  // 3. Cuerpo aerodinámico oscuro planeando
+  c.fillStyle = "#111620";
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.ellipse(1, 4, 19, 8.5, 0.08, 0, Math.PI * 2);
   c.fill();
-  // Collarín blanco inconfundible del cóndor andino
+  c.stroke();
+  // Brillo sutil azulado en el plumaje del lomo
+  c.fillStyle = "rgba(148, 163, 184, 0.2)";
+  c.beginPath();
+  c.ellipse(2, 1, 13, 3.5, 0.05, 0, Math.PI * 2);
+  c.fill();
+
+  // 4. Ala delantera (inferior) desplegada hacia adelante/abajo con primarias abiertas
+  c.fillStyle = "#1d2432";
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.moveTo(-6, 5);
+  c.bezierCurveTo(-2, 18, 9, 29, 22, 33);
+  c.lineTo(33, 36);
+  c.lineTo(27, 29);
+  c.lineTo(36, 29);
+  c.lineTo(28, 23);
+  c.lineTo(35, 21);
+  c.lineTo(25, 17);
+  c.quadraticCurveTo(16, 10, 9, 4);
+  c.closePath();
+  c.fill();
+  c.stroke();
+
+  // Parche blanco en el ala delantera
+  c.fillStyle = "#f1f5f9";
+  c.beginPath();
+  c.moveTo(1, 9);
+  c.quadraticCurveTo(12, 23, 24, 24);
+  c.quadraticCurveTo(21, 16, 10, 7);
+  c.closePath();
+  c.fill();
+
+  // 5. Collarín blanco mullido (plumas en nube alrededor del cuello)
+  c.fillStyle = "#ffffff";
+  c.strokeStyle = "#475569";
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.arc(-15, -3, 5.2, 0, Math.PI * 2);
+  c.arc(-13, 3, 5.5, 0, Math.PI * 2);
+  c.arc(-18, 2, 5.2, 0, Math.PI * 2);
+  c.arc(-16, 7, 4.8, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.ellipse(-15.5, 2, 7.2, 8.8, -0.15, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+
+  // 6. Cuello y cabeza desnuda + cresta (carúncula) típica del cóndor andino macho
+  c.fillStyle = "#6e4e54";
+  c.strokeStyle = INK;
+  c.lineWidth = 1.9;
+  c.beginPath();
+  c.ellipse(-26, -1, 8.8, 6.2, -0.08, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+
+  // Carúncula / cresta oscura carnosa sobre la frente
+  c.fillStyle = "#52373d";
+  c.beginPath();
+  c.moveTo(-32, -5);
+  c.bezierCurveTo(-31, -11.5, -24, -12, -21, -6.5);
+  c.closePath();
+  c.fill();
+  c.stroke();
+
+  // Pico ganchudo fuerte (base oscura, punta marfil-dorada)
+  c.fillStyle = "#f5d076";
+  c.strokeStyle = INK;
+  c.lineWidth = 1.9;
+  c.beginPath();
+  c.moveTo(-33, -4);
+  c.bezierCurveTo(-43, -4, -44, 3, -39, 7.5);
+  c.quadraticCurveTo(-38, 2.5, -33, 2);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#52373d";
+  c.beginPath();
+  c.ellipse(-33.5, -1.2, 2.5, 2.8, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Ojo atento con brillo
+  c.fillStyle = "#f59e0b";
+  c.beginPath();
+  c.arc(-27.2, -1.8, 2.2, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#0f172a";
+  c.beginPath();
+  c.arc(-27.4, -1.8, 1.3, 0, Math.PI * 2);
+  c.fill();
   c.fillStyle = "#ffffff";
   c.beginPath();
-  c.ellipse(-13, 1, 6.5, 7.5, -0.2, 0, Math.PI * 2);
+  c.arc(-27.9, -2.4, 0.55, 0, Math.PI * 2);
   c.fill();
-  // Cabeza oscura con cresta y pico curvo mirando a la izquierda
-  c.fillStyle = "#3f3f46";
-  c.beginPath();
-  c.ellipse(-22, -1, 7.5, 5.5, 0, 0, Math.PI * 2);
-  c.fill();
-  c.fillStyle = "#52525b";
-  c.beginPath();
-  c.ellipse(-22, -7, 4.5, 2.5, 0, 0, Math.PI * 2);
-  c.fill();
-  c.fillStyle = "#d97706";
-  c.beginPath();
-  c.moveTo(-28, -2);
-  c.quadraticCurveTo(-36, -1, -34, 5);
-  c.lineTo(-27, 2);
-  c.closePath();
-  c.fill();
-  c.fillStyle = "#111827";
-  c.beginPath();
-  c.arc(-23, -1.5, 1.5, 0, Math.PI * 2);
-  c.fill();
+
   c.restore();
   CLASSIC_CONDOR_BITMAP = off;
   return off;
@@ -5633,7 +6584,7 @@ function getCachedClassicCondor() {
 
 function drawClassicCondor(x, y, size) {
   const bmp = getCachedClassicCondor();
-  const dw = size * 1.95;
+  const dw = size * 2.28;
   const dh = dw * (bmp.height / bmp.width);
   ctx.drawImage(bmp, x - dw / 2, y - dh / 2, dw, dh);
 }
@@ -5642,85 +6593,211 @@ let CLASSIC_PUMA_BITMAP = null;
 function getCachedClassicPuma() {
   if (CLASSIC_PUMA_BITMAP) return CLASSIC_PUMA_BITMAP;
   const off = document.createElement("canvas");
-  off.width = 112;
-  off.height = 96;
+  off.width = 224;
+  off.height = 160;
   const c = off.getContext("2d");
   c.save();
-  c.translate(54, 52);
-  // Cola larga curva del puma con punta oscura característica
-  c.strokeStyle = "#c98f4d";
-  c.lineWidth = 6.5;
+  c.scale(2, 2);
+  c.translate(52, 44);
+  c.lineJoin = "round";
   c.lineCap = "round";
+  const INK = "#2b1d14";
+
+  // 1. Cola larga y sinuosa en S con la inconfundible punta oscura del puma
+  c.strokeStyle = INK;
+  c.lineWidth = 8.4;
   c.beginPath();
-  c.moveTo(18, 4);
-  c.quadraticCurveTo(36, 10, 44, -4);
+  c.moveTo(21, 1);
+  c.bezierCurveTo(33, 6, 36, 17, 45, 13);
+  c.quadraticCurveTo(50, 10, 50, 3);
   c.stroke();
-  c.strokeStyle = "#3b2314";
-  c.lineWidth = 6.5;
+
+  c.strokeStyle = "#d4954c";
+  c.lineWidth = 4.8;
   c.beginPath();
-  c.moveTo(41, 1);
-  c.lineTo(45, -6);
+  c.moveTo(21, 1);
+  c.bezierCurveTo(33, 6, 36, 17, 45, 13);
+  c.quadraticCurveTo(49, 11, 49.5, 6);
   c.stroke();
-  // Patas musculosas
-  c.strokeStyle = "#b2793c";
-  c.lineWidth = 5.5;
-  [
-    [-12, 10, -14, 26],
-    [-4, 11, -5, 26],
-    [10, 10, 10, 26],
-    [18, 9, 20, 26],
-  ].forEach(([x1, y1, x2, y2]) => {
+
+  c.strokeStyle = "#2b1d14";
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(47.5, 11);
+  c.quadraticCurveTo(50.5, 8.5, 50, 3);
+  c.stroke();
+
+  // Helper para patas felinas musculosas con garritas redondeadas
+  const drawPumaLeg = (pts, fill, pawFill) => {
+    c.fillStyle = fill;
+    c.strokeStyle = INK;
+    c.lineWidth = 2;
     c.beginPath();
-    c.moveTo(x1, y1);
-    c.lineTo(x2, y2);
+    c.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.closePath();
+    c.fill();
     c.stroke();
-  });
-  // Cuerpo esbelto leonado liso (sin manchas) + vientre crema
-  c.fillStyle = "#d49b57";
+    const last = pts[pts.length - 1];
+    const prev = pts[pts.length - 2];
+    const px = (last[0] + prev[0]) / 2;
+    const py = Math.max(last[1], prev[1]);
+    c.fillStyle = pawFill;
+    c.beginPath();
+    c.ellipse(px - 1.5, py, 4.4, 2.7, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  };
+
+  // 2. Patas lejanas (tono más sombreado)
+  drawPumaLeg([[-11, 8], [-4, 8], [-6, 25], [-12, 25]], "#b57835", "#e7cfa5");
+  drawPumaLeg([[9, 7], [17, 7], [21, 16], [19, 25], [14, 25], [15, 16]], "#ad7131", "#e7cfa5");
+
+  // 3. Cuerpo felino atlético (hombro marcado, cintura esbelta, ancas fuertes, sin manchas)
+  c.fillStyle = "#da9c52";
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
   c.beginPath();
-  c.ellipse(3, 4, 22, 11, 0, 0, Math.PI * 2);
+  c.moveTo(-22, -6);
+  c.bezierCurveTo(-18, -14, -7, -14, 2, -10);
+  c.bezierCurveTo(10, -9, 21, -11, 24, -2);
+  c.bezierCurveTo(26, 6, 20, 12, 11, 12);
+  c.bezierCurveTo(4, 12, 0, 10, -7, 11);
+  c.bezierCurveTo(-16, 12, -23, 5, -22, -6);
+  c.closePath();
   c.fill();
-  c.fillStyle = "#b87e3e";
+
+  // Sombreado dorsal cálido + pecho y vientre crema suave
+  c.save();
+  c.clip();
+  c.fillStyle = "#b87933";
   c.beginPath();
-  c.ellipse(4, -1, 18, 5, 0, 0, Math.PI * 2);
+  c.ellipse(3, -8, 22, 6, 0.04, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = "#f7e8cc";
+  c.fillStyle = "#f9ebd0";
   c.beginPath();
-  c.ellipse(2, 11, 15, 4.5, 0, 0, Math.PI * 2);
+  c.ellipse(-16, 6, 8, 8, 0.25, 0, Math.PI * 2);
   c.fill();
-  // Orejas redondas felinas con dorso oscuro
-  c.fillStyle = "#c98f4d";
   c.beginPath();
-  c.arc(-22, -16, 4.5, 0, Math.PI * 2);
-  c.arc(-12, -16, 4.5, 0, Math.PI * 2);
+  c.ellipse(2, 11.5, 16, 4.5, 0, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = "#4a2e19";
+  c.restore();
+
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
   c.beginPath();
-  c.arc(-22, -17, 2.2, 0, Math.PI * 2);
-  c.arc(-12, -17, 2.2, 0, Math.PI * 2);
-  c.fill();
-  // Cabeza felina + hocico crema mirando a la izquierda
-  c.fillStyle = "#d49b57";
+  c.moveTo(-22, -6);
+  c.bezierCurveTo(-18, -14, -7, -14, 2, -10);
+  c.bezierCurveTo(10, -9, 21, -11, 24, -2);
+  c.bezierCurveTo(26, 6, 20, 12, 11, 12);
+  c.bezierCurveTo(4, 12, 0, 10, -7, 11);
+  c.bezierCurveTo(-16, 12, -23, 5, -22, -6);
+  c.closePath();
+  c.stroke();
+
+  // 4. Patas cercanas (delantera firme + trasera musculosa en ángulo felino)
+  drawPumaLeg([[-18, 5], [-10, 6], [-13, 26], [-19, 26]], "#da9c52", "#f5e3c2");
+  drawPumaLeg([[9, 4], [19, 4], [22, 14], [16, 26], [11, 26], [14, 15]], "#d19349", "#f5e3c2");
+
+  // 5. Oreja trasera redondeada con dorso oscuro
+  c.fillStyle = "#432818";
+  c.strokeStyle = INK;
+  c.lineWidth = 1.9;
   c.beginPath();
-  c.ellipse(-18, -7, 11, 9, -0.05, 0, Math.PI * 2);
+  c.ellipse(-16, -19, 4.2, 5, 0.2, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = "#f7e8cc";
+  c.stroke();
+
+  // 6. Cabeza felina noble y compacta mirando a la izquierda
+  c.fillStyle = "#df9f55";
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
   c.beginPath();
-  c.ellipse(-26, -4, 5.5, 4.2, 0, 0, Math.PI * 2);
+  c.moveTo(-36, -9);
+  c.bezierCurveTo(-35, -16, -27, -20, -19, -18);
+  c.bezierCurveTo(-12, -16, -11, -7, -16, -2);
+  c.bezierCurveTo(-22, 1, -31, 0, -35, -3);
+  c.quadraticCurveTo(-37, -6, -36, -9);
+  c.closePath();
   c.fill();
-  // Naricita rosada oscura y ojito felino
-  c.fillStyle = "#6d3b2d";
+
+  // Hocico crema, mentón blanco y marca facial oscura típica del puma
+  c.save();
+  c.clip();
+  c.fillStyle = "#c08039";
   c.beginPath();
-  c.arc(-30.5, -5, 2.2, 0, Math.PI * 2);
+  c.ellipse(-22, -17, 9, 4.5, -0.1, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = "#1f2937";
+  c.fillStyle = "#fcf1dc";
   c.beginPath();
-  c.arc(-22.5, -9, 2.1, 0, Math.PI * 2);
+  c.ellipse(-33, -5, 7, 5, 0, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = "#fde047";
   c.beginPath();
-  c.arc(-23, -9.5, 0.8, 0, Math.PI * 2);
+  c.ellipse(-26, -1, 7, 3.8, 0, 0, Math.PI * 2);
   c.fill();
+  c.restore();
+
+  c.strokeStyle = INK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.moveTo(-36, -9);
+  c.bezierCurveTo(-35, -16, -27, -20, -19, -18);
+  c.bezierCurveTo(-12, -16, -11, -7, -16, -2);
+  c.bezierCurveTo(-22, 1, -31, 0, -35, -3);
+  c.quadraticCurveTo(-37, -6, -36, -9);
+  c.closePath();
+  c.stroke();
+
+  // 7. Oreja delantera redondeada con borde oscuro e interior crema
+  c.fillStyle = "#c88940";
+  c.strokeStyle = INK;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(-22.5, -19, 4.5, 5.2, -0.22, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#f9e7ca";
+  c.beginPath();
+  c.ellipse(-23, -18.5, 2.3, 2.8, -0.22, 0, Math.PI * 2);
+  c.fill();
+
+  // 8. Nariz terracota-rosada, línea oscura del hocico, bigotitos y ojo ámbar felino
+  c.fillStyle = "#9d4b40";
+  c.strokeStyle = INK;
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(-36.8, -8.5);
+  c.lineTo(-33.5, -8.8);
+  c.lineTo(-35.2, -5.8);
+  c.closePath();
+  c.fill();
+  c.stroke();
+
+  // Marca oscura lateral del hocico (rasgo distintivo del puma)
+  c.strokeStyle = "#3b2314";
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.moveTo(-35, -5.6);
+  c.quadraticCurveTo(-32.5, -3.5, -29.5, -4.5);
+  c.stroke();
+
+  // Ojo dorado-ámbar con pupila nítida y brillo
+  c.fillStyle = "#fbbf24";
+  c.strokeStyle = INK;
+  c.lineWidth = 1.3;
+  c.beginPath();
+  c.ellipse(-27.8, -11.2, 2.9, 2.4, -0.1, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#1e1b18";
+  c.beginPath();
+  c.ellipse(-28.1, -11.2, 1.2, 1.8, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#ffffff";
+  c.beginPath();
+  c.arc(-28.6, -12, 0.7, 0, Math.PI * 2);
+  c.fill();
+
   c.restore();
   CLASSIC_PUMA_BITMAP = off;
   return off;
@@ -5728,7 +6805,7 @@ function getCachedClassicPuma() {
 
 function drawClassicPuma(x, y, size) {
   const bmp = getCachedClassicPuma();
-  const dw = size * 1.72;
+  const dw = size * 1.98;
   const dh = dw * (bmp.height / bmp.width);
   ctx.drawImage(bmp, x - dw / 2, y - dh / 2, dw, dh);
 }
@@ -5836,6 +6913,7 @@ function renderBosque() {
 
       addClickable({ x: t.x - 40, y: t.y - 24, w: 80, h: 66 }, () => {
         if (state.compost > 0 || state.humus > 0) {
+          resetKimunError("burnedTreeNoCompost");
           if (state.compost > 0) state.compost--;
           else state.humus--;
           t.estado = "sano";
@@ -5847,6 +6925,7 @@ function renderBosque() {
           stats();
         } else {
           showHint(t.x, t.y, "Necesitás 1 Compost ♻️ o Humus 🪱");
+          registerKimunError("burnedTreeNoCompost");
         }
       });
     }
@@ -6502,11 +7581,11 @@ function renderLumbricario() {
   drawPanel(P3_lomb, "Lombricompostera", "🪱", "rgba(255, 248, 240, 0.65)", 230);
   drawPanelHintPill(P3_lomb.x + 256, P3_lomb.y - 12, 198, "Alimentá 🍃 → Juntá Humus");
 
-  // Tarjeta blanca limpia para los controles de la izquierda
+  // Tarjeta blanca limpia para los controles de la izquierda (Compost + Abono especial de conejo)
   const cardX = P3_lomb.x + 12,
-    cardY = P3_lomb.y + 28,
-    cardW = 166,
-    cardH = 116;
+    cardY = P3_lomb.y + 24,
+    cardW = 172,
+    cardH = 124;
   ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
   rrect(cardX, cardY, cardW, cardH, 12);
   ctx.fill();
@@ -6518,31 +7597,39 @@ function renderLumbricario() {
   texto(
     `Orgánicos: ${Math.round(state.wormFood)}%`,
     cardCX,
-    cardY + 20,
-    13.5,
+    cardY + 17,
+    12.5,
     "#2b2b3d",
     "center",
     "900",
   );
-  barra(cardX + 12, cardY + 27, cardW - 24, 10, state.wormFood / 100, "#7cb342");
-  texto("Dales 💩 o 🍃 orgánico", cardCX, cardY + 52, 11.5, "#5d4037", "center", "800");
-  texto(`🪱 Humus juntado: ${state.humus}`, cardCX, cardY + 69, 12.5, "#2e7d32", "center", "900");
+  barra(cardX + 12, cardY + 23, cardW - 24, 9, state.wormFood / 100, "#7cb342");
+  texto(
+    `🪱 ${state.humus}  ·  🐰 Abono: ${state.abonoConejo}`,
+    cardCX,
+    cardY + 46,
+    11.5,
+    "#2e7d32",
+    "center",
+    "900",
+  );
 
-  const btnW = 142, btnH = 28;
+  // Botón 1: Alimentar lombrices con 1 Compost común (+20%)
+  const btnW = 156, btnH = 26;
   const btnX = cardCX - btnW / 2;
-  const btnY = cardY + 80;
+  const btnY = cardY + 54;
   const canFeedWorms = state.compost > 0 && !state.wormsReady;
   ctx.fillStyle = canFeedWorms ? "#388e3c" : "#90a4ae";
-  rrect(btnX, btnY, btnW, btnH, 8);
+  rrect(btnX, btnY, btnW, btnH, 7);
   ctx.fill();
   ctx.strokeStyle = canFeedWorms ? "#2e7d32" : "rgba(0,0,0,0.12)";
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
   texto(
-    "🍃 Alimentar (-1♻️)",
+    "🍃 Compost (-1♻️ +20%)",
     cardCX,
-    btnY + 18.5,
-    12,
+    btnY + 17,
+    11.2,
     "#ffffff",
     "center",
     "900",
@@ -6554,6 +7641,8 @@ function renderLumbricario() {
       return;
     }
     if (state.compost > 0) {
+      resetKimunError("wormNotReady");
+      resetKimunError("plantNoCompost");
       state.compost--;
       addWormFood(20);
       playSound("pop");
@@ -6562,6 +7651,66 @@ function renderLumbricario() {
       stats();
     } else {
       showHint(btnX + btnW / 2, btnY, "Te falta compost ♻️ (limpiá 💩 o reciclá)");
+      registerKimunError("plantNoCompost");
+    }
+  });
+
+  // Fila 2: Elegir qué hacer con el Abono de conejo 🐰 (x2 en Humus o x2 en Compost; también se vende en Mercado)
+  const rBtnY = cardY + 86;
+  const rBtnH = 28;
+  const rGap = 6;
+  const rBtnW = (btnW - rGap) / 2;
+
+  const canRabbitWorm = state.abonoConejo > 0 && !state.wormsReady;
+  ctx.fillStyle = canRabbitWorm ? "#7b1fa2" : "#b0bec5";
+  rrect(btnX, rBtnY, rBtnW, rBtnH, 7);
+  ctx.fill();
+  ctx.strokeStyle = canRabbitWorm ? "#4a148c" : "rgba(0,0,0,0.12)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  texto("🐰 +40%🪱", btnX + rBtnW / 2, rBtnY + 18, 11.2, "#ffffff", "center", "900");
+
+  addClickable({ x: btnX, y: rBtnY, w: rBtnW, h: rBtnH }, () => {
+    if (state.wormsReady) {
+      showHint(btnX + rBtnW / 2, rBtnY, "¡Ya está listo! Tocá el cajón para juntar Humus 🪱");
+      return;
+    }
+    if (state.abonoConejo > 0) {
+      resetKimunError("wormNotReady");
+      state.abonoConejo--;
+      addWormFood(40);
+      playSound("success");
+      spawnParticles(BOX_X + BOX_W / 2, BOX_Y + BOX_H / 2, 7, ["🐰", "🪱", "✨"]);
+      decir("🐰 ¡Usaste 1 Abono de conejo en las lombrices! Vale el doble: +40% orgánicos para Humus.");
+      stats();
+    } else {
+      showHint(btnX + rBtnW / 2, rBtnY, "Juntá 💩 del Conejo 🐰 en el Corral");
+    }
+  });
+
+  const cBtnX = btnX + rBtnW + rGap;
+  const canRabbitCompost = state.abonoConejo > 0;
+  ctx.fillStyle = canRabbitCompost ? "#ef6c00" : "#b0bec5";
+  rrect(cBtnX, rBtnY, rBtnW, rBtnH, 7);
+  ctx.fill();
+  ctx.strokeStyle = canRabbitCompost ? "#e65100" : "rgba(0,0,0,0.12)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  texto("🐰 +4♻️", cBtnX + rBtnW / 2, rBtnY + 18, 11.2, "#ffffff", "center", "900");
+
+  addClickable({ x: cBtnX, y: rBtnY, w: rBtnW, h: rBtnH }, () => {
+    if (state.abonoConejo > 0) {
+      resetKimunError("plantNoCompost");
+      resetKimunError("burnedTreeNoCompost");
+      state.abonoConejo--;
+      state.compost += 4;
+      state.puntos += 5;
+      playSound("success");
+      spawnParticles(cBtnX + rBtnW / 2, rBtnY, 6, ["🐰", "♻️", "✨"]);
+      decir("🐰 ¡Convertiste 1 Abono de conejo en +4 Compost ♻️ súper fértil para la Huerta!");
+      stats();
+    } else {
+      showHint(cBtnX + rBtnW / 2, rBtnY, "Juntá 💩 del Conejo 🐰 en el Corral");
     }
   });
 
@@ -6945,8 +8094,11 @@ canvas.addEventListener("click", (e) => {
         handled = true;
         const p = state.plots[state.selectingSeedFor], crop = btn.crop;
         if (state.seeds[crop.name] > 0 && state.compost > 0) {
+          resetKimunError("plantNoSeeds");
+          resetKimunError("plantNoCompost");
           state.seeds[crop.name]--;
           state.compost--;
+          state.progress.plantedCount++;
           p.crop = crop;
           p.estado = "creciendo";
           const usedRainMoisture = state.soilMoistureCharges > 0;
@@ -6966,8 +8118,10 @@ canvas.addEventListener("click", (e) => {
           stats();
         } else if (state.seeds[crop.name] <= 0) {
           showHint(btn.x + btn.w / 2, btn.y, `Sin semillas de ${crop.name} — comprá en la 🛒`);
+          registerKimunError("plantNoSeeds");
         } else {
           showHint(btn.x + btn.w / 2, btn.y, "Te falta compost ♻️");
+          registerKimunError("plantNoCompost");
           state.selectingSeedFor = null;
         }
         break;
@@ -6989,6 +8143,7 @@ canvas.addEventListener("click", (e) => {
       }
     }
     if (state.wormsReady) {
+      resetKimunError("wormNotReady");
       state.humus += 1;
       state.wormFood = 0;
       state.wormsReady = false;
@@ -7005,6 +8160,7 @@ canvas.addEventListener("click", (e) => {
           ? `Faltan orgánicos (${Math.round(state.wormFood)}%) · Tocá 🍃 Alimentar`
           : "Esperá a que las lombrices coman 🪱",
       );
+      registerKimunError("wormNotReady");
     }
     return;
   }
@@ -7019,17 +8175,30 @@ canvas.addEventListener("click", (e) => {
     const action = getAnimalNextAction(a);
     if (action === "poop") {
       a.hasPoop = false;
-      const gainedCompost = 2 * qty;
-      const gainedWorm = Math.min(100, 20 * qty);
-      state.compost += gainedCompost;
-      state.puntos += 5 * qty;
-      addWormFood(gainedWorm);
+      state.progress.animalsCared++;
       unlockAchievement("first_compost");
-      spawnParticles(r.x + r.w - 30, r.y + r.h - 25, 6, ["♻️", "✨", "🌟"]);
-      decir(`💩 ¡Limpiaste el establo! +${gainedCompost} Compost y +${gainedWorm}% para las lombrices.`);
+      if (a.type === "conejo") {
+        state.abonoConejo += qty;
+        state.puntos += 8 * qty;
+        spawnParticles(r.x + r.w - 30, r.y + r.h - 25, 7, ["🐰", "💩", "✨", "🌟"]);
+        decir(
+          `🐰 ¡Juntaste +${qty} Abono de conejo! Vale el doble para Humus (+40%) o Compost (+4♻️), o vendelo aparte en el Mercado.`,
+          "#a5d6a7",
+          6500,
+        );
+      } else {
+        const gainedCompost = 2 * qty;
+        const gainedWorm = Math.min(100, 20 * qty);
+        state.compost += gainedCompost;
+        state.puntos += 5 * qty;
+        addWormFood(gainedWorm);
+        spawnParticles(r.x + r.w - 30, r.y + r.h - 25, 6, ["♻️", "✨", "🌟"]);
+        decir(`💩 ¡Limpiaste el establo! +${gainedCompost} Compost y +${gainedWorm}% para las lombrices.`);
+      }
       playSound("pop");
       checkHappyAnimals();
       stats();
+      advanceTutorial(3);
       return;
     }
 
@@ -7040,14 +8209,17 @@ canvas.addEventListener("click", (e) => {
       const foodEmoji = isRabbit ? "🥕" : "🌾";
 
       if (state[foodKey] > 0) {
+        resetKimunError("animalNoFood");
         state[foodKey]--;
         a.food = 100;
         a.poopTimer = 3;
         state.puntos += 5;
+        state.progress.animalsCared++;
         spawnParticles(r.x + 45, r.y + 50, 6, [foodEmoji, "✨"]);
         decir(`¡${a.nombre} comió feliz! Le diste ${foodName}.`);
         playSound("feed");
         stats();
+        advanceTutorial(3);
       } else {
         a.shake = 0.35;
         showHint(
@@ -7057,42 +8229,56 @@ canvas.addEventListener("click", (e) => {
             ? "Te faltan verduras 🥕 (plantá arriba en la Huerta)"
             : `Te faltan cereales 🌾 para ${a.nombre} (plantá abajo en la Huerta)`,
         );
+        registerKimunError("animalNoFood");
       }
     } else if (action === "water") {
       a.water = 100;
+      state.progress.animalsCared++;
       spawnParticles(r.x + 45, r.y + 50, 4, ["💧", "✨"]);
       decir(`💧 ¡Le diste agua fresca a ${a.nombre}!`);
       playSound("water");
+      if (state.guideMode) renderGuidePanel();
+      advanceTutorial(3);
     } else if (action === "clean") {
       a.clean = 100;
+      state.progress.animalsCared++;
       spawnParticles(r.x + 45, r.y + 50, 4, ["🧼", "✨"]);
       decir(`🧼 ¡Cepillaste a ${a.nombre}!`);
       playSound("pop");
+      if (state.guideMode) renderGuidePanel();
+      advanceTutorial(3);
     } else if (action === "egg") {
       a.wool = false;
       state.huevos = (state.huevos || 0) + qty;
       state.puntos += 15 * qty;
+      state.progress.animalsCared++;
       a.woolTimer = 30;
       unlockAchievement("fresh_eggs");
       spawnParticles(r.x + 45, r.y + 50, 8, ["🥚", "✨", "🌟"]);
       decir(`🥚 ¡Juntaste ${qty} huevo${qty > 1 ? "s" : ""} fresco${qty > 1 ? "s" : ""}! +${qty} para el Mercado.`);
       playSound("success");
       stats();
+      advanceTutorial(3);
     } else if (action === "shear") {
       a.wool = false;
       state.lana += qty;
       state.puntos += 15 * qty;
+      state.progress.animalsCared++;
       a.woolTimer = 45;
       unlockAchievement("shearer");
       spawnParticles(r.x + 45, r.y + 50, 8, ["🧶", "✨", "🌟"]);
       decir(`🧶 ¡Esquilaste ${qty > 1 ? `tus ${qty} ${a.nombre}s` : `a ${a.nombre}`}! +${qty} Lana para el Telar.`);
       playSound("success");
       stats();
+      advanceTutorial(3);
     } else {
       state.puntos += qty;
+      state.progress.animalsCared++;
       decir(`❤️ ¡${qty > 1 ? `Tus ${qty} ${a.nombre}s están súper felices` : `${a.nombre} está súper feliz`} con tus caricias!`);
       spawnParticles(r.x + 45, r.y + 50, 3, ["❤️"]);
       playSound("pop");
+      if (state.guideMode) renderGuidePanel();
+      advanceTutorial(3);
     }
     checkHappyAnimals();
   });
@@ -7107,6 +8293,7 @@ canvas.addEventListener("click", (e) => {
         else {
           p.shake = 0.5;
           showHint(r.x + r.w / 2, r.y + r.h / 2, "Te falta compost ♻️ (limpiá 💩 o reciclá)");
+          registerKimunError("plantNoCompost");
         }
       } else if (p.estado === "creciendo") {
         p.agua = 1;
@@ -7156,6 +8343,7 @@ canvas.addEventListener("click", (e) => {
         interacted = true;
         markFarmZone("reciclaje");
         if (b.tipo === state.trash.tipo) {
+          resetKimunError("binWrong");
           state.puntos += 10;
           state.compost += 1;
           state.nature.riverPurity = Math.min(100, state.nature.riverPurity + 4);
@@ -7186,10 +8374,12 @@ canvas.addEventListener("click", (e) => {
           state.trash = null;
           state.trashTimer = 0.7;
           stats();
+          advanceTutorial(4);
         } else {
           if (!state.binShake) state.binShake = [0, 0, 0, 0, 0];
           state.binShake[i] = 0.5;
           showHint(r.x + r.w / 2, r.y + r.h / 2, `Casi… el ${state.trash.icon} no va en ${b.nombre}`);
+          registerKimunError("binWrong");
         }
       }
     });
