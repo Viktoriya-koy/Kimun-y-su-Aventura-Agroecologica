@@ -2191,8 +2191,8 @@ const MEDAL_FAMILIES = [
   { id: "fauna", icon: "🐾", name: "Fauna" },
   { id: "granja", icon: "🐑", name: "Granja" },
   { id: "reciclaje", icon: "♻️", name: "Reciclaje" },
-  { id: "circuito", icon: "🏭", name: "Circuito Productivo" },
-  { id: "mercado", icon: "💰", name: "Mercado y Gestión" },
+  { id: "circuito", icon: "🏪", name: "Mercado (Elaboración)" },
+  { id: "mercado", icon: "🧺", name: "Almacén y Gestión" },
 ];
 
 const ACHIEVEMENTS = {
@@ -2244,18 +2244,18 @@ const ACHIEVEMENTS = {
   weaver: { family: "circuito", icon: "🧶", name: "Tejedor", desc: "Tejé 5 tejidos en total." },
   creative_maker: { family: "circuito", icon: "✨", name: "Creativo", desc: "Creá 5 manualidades en total." },
 
-  // 💰 Familia Mercado y Gestión (12)
-  first_sale: { family: "mercado", icon: "💰", name: "Primera venta", desc: "Atendé tu primer cliente en el Mercado." },
-  five_sales: { family: "mercado", icon: "🛒", name: "5 ventas", desc: "Alcanzá 5 ventas en el Mercado." },
-  ten_sales: { family: "mercado", icon: "🏪", name: "10 ventas", desc: "Alcanzá 10 ventas en el Mercado." },
-  twenty_sales: { family: "mercado", icon: "🏢", name: "20 ventas", desc: "Alcanzá 20 ventas en el Mercado." },
-  fifty_sales: { family: "mercado", icon: "👑", name: "50 ventas", desc: "Alcanzá 50 ventas en el Mercado." },
+  // 🧺 Familia Almacén y Gestión (12)
+  first_sale: { family: "mercado", icon: "💰", name: "Primera venta", desc: "Atendé tu primer cliente en el Almacén." },
+  five_sales: { family: "mercado", icon: "🛒", name: "5 ventas", desc: "Alcanzá 5 ventas en el Almacén." },
+  ten_sales: { family: "mercado", icon: "🧺", name: "10 ventas", desc: "Alcanzá 10 ventas en el Almacén." },
+  twenty_sales: { family: "mercado", icon: "🏪", name: "20 ventas", desc: "Alcanzá 20 ventas en el Almacén." },
+  fifty_sales: { family: "mercado", icon: "👑", name: "50 ventas", desc: "Alcanzá 50 ventas en el Almacén." },
   hundred_coins: { family: "mercado", icon: "💎", name: "100 monedas", desc: "Acumulá 100 monedas." },
   rank_aprendiz: { family: "mercado", icon: "🌱", name: "Aprendiz", desc: "Alcanzá el rango Aprendiz (primera venta)." },
   rank_emprendedor: { family: "mercado", icon: "🌟", name: "Emprendedor", desc: "Alcanzá el rango Emprendedor (5 ventas)." },
   rank_empresario: { family: "mercado", icon: "💼", name: "Empresario", desc: "Alcanzá el rango Empresario (15 ventas)." },
   rank_magnate: { family: "mercado", icon: "🏆", name: "Magnate", desc: "Alcanzá el rango Magnate (30 ventas)." },
-  market_upgraded: { family: "mercado", icon: "⭐", name: "Mercado mejorado", desc: "Invertí 50 monedas para mejorar el Mercado (precios ×2)." },
+  market_upgraded: { family: "mercado", icon: "⭐", name: "Almacén mejorado", desc: "Invertí 50 monedas para mejorar el Almacén (precios ×2)." },
   reinvestment: { family: "mercado", icon: "🔁", name: "Reinversión", desc: "Comprá 10 semillas en la Tienda." },
 };
 
@@ -2766,7 +2766,7 @@ const KIMUN_ERROR_MESSAGES = {
   burnedTreeNoCompost:
     "Para replantar un árbol quemado necesitás 1 Compost ♻️ o 1 Humus 🪱. Podés conseguirlos limpiando el Corral o reciclando en la Granja.",
   marketNoProduct:
-    "Todavía no tenés el producto que pide este cliente. Podés elaborarlo en el Circuito Productivo o juntarlo en la Granja.",
+    "Todavía no tenés el producto que pide este cliente. Podés elaborarlo acá en el Mercado o juntarlo en la Granja.",
 };
 
 let kimunBubbleTimeout = null;
@@ -2937,7 +2937,7 @@ function getKimunSuggestion() {
     }
     if (state.abonoConejo > 0) {
       return {
-        text: `🐰 Tenés ${state.abonoConejo} Abono de conejo. Podés usarlo en la Lombricompostera (vale el doble: +40% para Humus o +4 Compost ♻️) o venderlo aparte en el Mercado 🏪.`,
+        text: `🐰 Tenés ${state.abonoConejo} Abono de conejo. Podés usarlo en la Lombricompostera (vale el doble: +40% para Humus o +4 Compost ♻️) o venderlo aparte en el Almacén 🧺.`,
         actionLabel: "Ir al Mercado 🏪",
         actionFn: () => switchView("workshop"),
       };
@@ -2964,13 +2964,13 @@ function getKimunSuggestion() {
       };
     }
     return {
-      text: "✨ ¡La Granja está en orden! Cuando quieras podés pasar al Circuito Productivo o volver a Naturaleza (la Granja queda congelada en pausa).",
-      actionLabel: "Ir al Circuito 🏭",
+      text: "✨ ¡La Granja está en orden! Cuando quieras podés pasar al Mercado o volver a Naturaleza (la Granja queda congelada en pausa).",
+      actionLabel: "Ir al Mercado 🏪",
       actionFn: () => switchView("workshop"),
     };
   }
 
-  // Escenario activo: Circuito Productivo (workshop)
+  // Escenario activo: Mercado (workshop)
   if (state.frutas >= 3 || state.verduras >= 3 || state.cereales >= 2) {
     let detalle = "frutas 🍎 para hacer mermelada 🍯";
     if (state.frutas < 3 && state.verduras >= 3) detalle = "verduras 🥕 para hacer conserva 🥫";
@@ -3009,20 +3009,20 @@ function getKimunSuggestion() {
     state.abonoConejo;
   if (sellableCount > 0) {
     return {
-      text: "🏪 ¡Tenés productos listos para vender en el Mercado! Tocá a los clientes cuando lleguen para ganar monedas 🪙.",
+      text: "🧺 ¡Tenés productos listos para vender en el Almacén! Tocá a los clientes cuando lleguen para ganar monedas 🪙.",
       actionLabel: null,
       actionFn: null,
     };
   }
   if (state.monedas >= 50 && !state.mercado.upgraded) {
     return {
-      text: `🪙 ¡Juntaste ${state.monedas} monedas! Podés tocar "Mejorar x2" en el Mercado para duplicar tus precios, o abrir la Tienda.`,
+      text: `🪙 ¡Juntaste ${state.monedas} monedas! Podés tocar "Mejorar x2" en el Almacén para duplicar tus precios, o abrir la Tienda.`,
       actionLabel: "Abrir Tienda 🛒",
       actionFn: () => openShop(),
     };
   }
   return {
-    text: "✨ ¡Todo tranquilo en el Circuito Productivo! Cuando quieras, volvé a la Granja o a Naturaleza para juntar más cosechas, lana o abono.",
+    text: "✨ ¡Todo tranquilo en el Mercado! Cuando quieras, volvé a la Granja o a Naturaleza para juntar más cosechas, lana o abono.",
     actionLabel: "Ir a Granja 🌾",
     actionFn: () => switchView("farm"),
   };
@@ -3035,11 +3035,11 @@ function getKimunPlaceInfo() {
   if (state.currentView === "farm") {
     return "🌾 Estás en la Granja Productiva Demostrativa \"Cruz de Piedra\".\nAcá cuidás a los animales 🐑, cultivás la huerta 🥕, clasificás residuos ♻️ y producís humus con las lombrices 🪱.";
   }
-  return "🏭 Estás en el Circuito Productivo.\nAcá transformás tu producción en el Telar 🧶, Procesados 🍯 y Reciclaje Creativo 🎨, y vendés todo en el Mercado 🏪 para ganar monedas.";
+  return "🏪 Estás en el Mercado.\nAcá transformás tu producción en el Telar 🧶, Procesados 🍯 y Reciclaje Creativo 🎨, y vendés todo en el Almacén 🧺 para ganar monedas.";
 }
 
 function getKimunControlsInfo() {
-  return "🎮 Controles básicos:\n• Tocá los elementos del tablero para interactuar.\n• Usá las pestañas de arriba para cambiar entre Naturaleza, Granja y Circuito.\n• Los escenarios en los que no estás quedan congelados en pausa para que juegues sin apuro.\n• El compost ♻️, el humus 🪱 y el abono de conejo 🐰 nutren la huerta y el bosque.";
+  return "🎮 Controles básicos:\n• Tocá los elementos del tablero para interactuar.\n• Usá las pestañas de arriba para cambiar entre Naturaleza, Granja y Mercado.\n• Los escenarios en los que no estás quedan congelados en pausa para que juegues sin apuro.\n• El compost ♻️, el humus 🪱 y el abono de conejo 🐰 nutren la huerta y el bosque.";
 }
 
 function openKimunModal() {
@@ -3114,8 +3114,8 @@ const TUTORIAL_STEPS = [
   },
   {
     step: 5,
-    title: "Circuito Productivo",
-    text: "¡Genial! Ya dominás lo básico. Cuando juntes lana, cosechas o materiales, pasá por el Circuito Productivo 🏭 para elaborar y vender en el Mercado 🏪.",
+    title: "Mercado y Almacén",
+    text: "¡Genial! Ya dominás lo básico. Cuando juntes lana, cosechas o materiales, pasá por el Mercado 🏪 para elaborar y vender en el Almacén 🧺.",
     primaryLabel: "¡Terminar tutorial! 🎉",
   },
 ];
@@ -3162,7 +3162,7 @@ function renderTutorialBar() {
         ? "Ir a Naturaleza 🏞️"
         : cfg.requiredView === "farm"
           ? "Ir a Granja 🌾"
-          : "Ir al Circuito 🏭";
+          : "Ir al Mercado 🏪";
   }
 
   if (primaryBtn) {
@@ -3265,8 +3265,8 @@ const GUIDE_STAGES = [
     tasks: [
       { id: "g_poll", view: "nature", label: "Polinizá una flor en Naturaleza 🐝", check: () => state.progress.pollinated >= 1 },
       { id: "g_humus", view: "farm", label: "Juntá Humus de las lombrices 🪱", check: () => state.humus >= 1 || state.achievements.has("closed_cycle") },
-      { id: "g_craft", view: "workshop", label: "Elaborá un producto en el Circuito 🍯", check: () => state.progress.processedCount >= 1 || state.progress.wovenCount >= 1 || state.progress.craftsCount >= 1 },
-      { id: "g_sell", view: "workshop", label: "Vendé tu primer producto en el Mercado 🏪", check: () => state.productosVendidos >= 1 },
+      { id: "g_craft", view: "workshop", label: "Elaborá un producto en el Mercado 🍯", check: () => state.progress.processedCount >= 1 || state.progress.wovenCount >= 1 || state.progress.craftsCount >= 1 },
+      { id: "g_sell", view: "workshop", label: "Vendé tu primer producto en el Almacén 🧺", check: () => state.productosVendidos >= 1 },
       { id: "g_shop", view: "any", label: "Comprá semillas o un animal en la Tienda 🛒", check: () => state.progress.seedsBought >= 1 || state.animals.some((a) => (a.count || 1) > 1) },
     ],
   },
@@ -4243,7 +4243,7 @@ function updateNature(dt) {
           checkSeedSovereignty();
           decir(`🐝 ¡Flor polinizada! +1 🍎 Fruta y +1 semilla de ${rc.name} ${rc.emoji}`);
         } else {
-          decir("🐝 ¡Flor polinizada! +1 🍎 Fruta silvestre para la Granja o el Taller.");
+          decir("🐝 ¡Flor polinizada! +1 🍎 Fruta silvestre para la Granja o el Mercado.");
         }
         stats();
       } else {
@@ -4553,27 +4553,27 @@ function serveCustomer(customer) {
 
 const naturePanelLeft = `
   <div class="info-card"><h3>☀️ Ciclo del Agua y Río</h3><p>El agua limpia y los árboles sanos llenan la <span class="highlight">nube ☁️</span>. Al 100% llueve, apaga incendios y <span class="highlight">riega tu huerta</span>.</p><p>Sacá los residuos del río hacia tu <span class="highlight">bolsa 🎒</span>. Con lluvia fuerte, ¡no te acerques a la orilla!</p></div>
-  <div class="info-card"><h3>🌲 El Bosque</h3><p>Tocá rápido los <span class="highlight">focos de incendio 🔥</span> para apagarlos con agua 💧. Si un árbol se quema, podés replantarlo con <b>Compost ♻️ o Humus 🪱</b>.</p><p>También juntá la basura del césped para tu bolsa 🎒.</p></div>
+  <div class="info-card"><h3>🌲 El Bosque</h3><p>Tocá rápido los <span class="highlight">focos de incendio 🔥</span> para apagarlos con agua 💧. Si un árbol se quema, podés replantarlo con <strong>Compost ♻️ o Humus 🪱</strong>.</p><p>También juntá la basura del césped para tu bolsa 🎒.</p></div>
 `;
 const naturePanelRight = `
-  <div class="info-card"><h3>🐟 El Dique</h3><p>Tocá un pez para pescarlo (<span class="highlight">+1 🐟</span>) y venderlo en el <b>Mercado</b>.</p><p><b>¡Cuidá el balance!</b> Dejá siempre al menos <span class="highlight">3 peces</span> para mantener el oxígeno 🫧 y esperá a que pase la crecida si llueve fuerte.</p></div>
+  <div class="info-card"><h3>🐟 El Dique</h3><p>Tocá un pez para pescarlo (<span class="highlight">+1 🐟</span>) y venderlo en el <strong>Almacén</strong>.</p><p><strong>¡Cuidá el balance!</strong> Dejá siempre al menos <span class="highlight">3 peces</span> para mantener el oxígeno 🫧 y esperá a que pase la crecida si llueve fuerte.</p></div>
   <div class="info-card"><h3>🐝 Polinizadores</h3><p>Las abejas 🐝, mariposas 🦋 y escarabajos 🪲 polinizan las flores.</p><p>Tocalos para guiarlos hacia una flor y obtener <span class="highlight">frutas 🍎 y semillas 🌱</span>.</p></div>
 `;
 const farmPanelLeft = `
   <div class="info-card"><h3>🐑 El Corral</h3><p>Los animales grandes comen <span class="highlight">cereales y forraje</span>. Los conejos comen <span class="highlight">verduras</span> y dan <span class="highlight">Abono de conejo 🐰</span> (vale el doble para Humus/Compost o se vende aparte).</p><p>Juntá el estiércol 💩 y esquilá ovejas/llamas para <span class="highlight">lana 🧶</span>.</p></div>
-  <div class="info-card"><h3>♻️ Reciclaje</h3><p>Clasificá los residuos que juntaste en tu <span class="highlight">bolsa 🎒</span> en el río y el bosque.</p><p>Separar la basura <span class="highlight">limpia el río</span> y te da materiales para el <b>taller creativo</b>.</p></div>
+  <div class="info-card"><h3>♻️ Reciclaje</h3><p>Clasificá los residuos que juntaste en tu <span class="highlight">bolsa 🎒</span> en el río y el bosque.</p><p>Separar la basura <span class="highlight">limpia el río</span> y te da materiales para el <strong>taller creativo</strong>.</p></div>
 `;
 const farmPanelRight = `
   <div class="info-card"><h3>🌱 La Huerta Dividida</h3><p>Arriba: 🍎 Frutas y 🥕 Verduras (para conservas y conejos).<br>Abajo: 🌾 Cereales y Forraje (para animales y harina).</p><div class="seed-box seed-inventory-box"><h4>🌱 Tus semillas guardadas:</h4><div id="seed-inventory"></div></div></div>
   <div class="info-card"><h3>🪱 Lombrices</h3><p>Alimentá a las lombrices con compost (+20%) o con <span class="highlight">Abono de conejo 🐰</span> (+40% para Humus o +4 Compost ♻️).</p></div>
 `;
 const workshopPanelLeft = `
-  <div class="info-card"><h3>🧶 El Telar</h3><p>La <span class="highlight">lana 🧶</span> de ovejas y llamas se <b>hila</b> y se <b>teje</b>.</p><p><b>Click en la rueca de madera</b> (5 veces = 1 hilo) y después <b>2 hilos → 1 tejido</b>.</p><p>¡Cada paso agrega valor!</p></div>
-  <div class="info-card"><h3>🎨 Reciclaje Creativo</h3><p>El <span class="highlight">plástico, papel y vidrio</span> no son basura: con imaginación se transforman en algo nuevo.</p><p><b>3 materiales 📦 → 1 manualidad 🎨</b>.</p></div>
+  <div class="info-card"><h3>🧶 El Telar</h3><p>La <span class="highlight">lana 🧶</span> de ovejas y llamas se <strong>hila</strong> y se <strong>teje</strong>.</p><p><strong>Click en la rueca de madera</strong> (5 veces = 1 hilo) y después <strong>2 hilos → 1 tejido</strong>.</p><p>¡Cada paso agrega valor!</p></div>
+  <div class="info-card"><h3>🎨 Reciclaje Creativo</h3><p>El <span class="highlight">plástico, papel y vidrio</span> no son basura: con imaginación se transforman en algo nuevo.</p><p><strong>3 materiales 📦 → 1 manualidad 🎨</strong>.</p></div>
 `;
 const workshopPanelRight = `
-  <div class="info-card"><h3>🍯 Procesados</h3><p>Las <span class="highlight">frutas</span> se hacen mermelada. Las <span class="highlight">verduras</span>, conserva. Los <span class="highlight">cereales</span> se muelen para hacer <b>harina 🥖</b>.</p><p><b>Recetas:</b> 3 frutas → 🍯 · 3 verduras → 🥫 · 2 cereales → 🥖</p></div>
-  <div class="info-card"><h3>🏪 El Mercado</h3><p>Los clientes aparecen solos. ¡Vendé todo lo que produzcas!</p><div class="seed-box"><h4>🔁 El ciclo completo:</h4><p style="font-size: 13px; line-height: 1.5; margin: 0;">Naturaleza → Granja → Taller → Mercado → Monedas → Semillas</p></div></div>
+  <div class="info-card"><h3>🍯 Procesados</h3><p>Las <span class="highlight">frutas</span> se hacen mermelada. Las <span class="highlight">verduras</span>, conserva. Los <span class="highlight">cereales</span> se muelen para hacer <strong>harina 🥖</strong>.</p><p><strong>Recetas:</strong> 3 frutas → 🍯 · 3 verduras → 🥫 · 2 cereales → 🥖</p></div>
+  <div class="info-card"><h3>🧺 El Almacén</h3><p>Los clientes aparecen solos. ¡Vendé todo lo que produzcas!</p><div class="seed-box"><h4>🔁 El ciclo completo:</h4><p style="font-size: 13px; line-height: 1.5; margin: 0;">Naturaleza → Granja → Mercado → Almacén → Monedas → Semillas</p></div></div>
 `;
 
 function switchView(view) {
@@ -4606,7 +4606,7 @@ function switchView(view) {
     if (rightCards) rightCards.innerHTML = workshopPanelRight;
     state.mercado.customers = [];
     state.mercado.spawnTimer = 1.0;
-    decir("🏭 ¡Bienvenido al Circuito Productivo! Transformá tu cosecha y vendé en el Mercado.", "#7ef0d0");
+    decir("🏪 ¡Bienvenido al Mercado! Transformá tu cosecha y vendé en el Almacén.", "#7ef0d0");
   } else {
     if (leftCards) leftCards.innerHTML = farmPanelLeft;
     if (rightCards) rightCards.innerHTML = farmPanelRight;
@@ -5012,7 +5012,7 @@ function renderTelar() {
       if (state.progress.wovenCount >= 5) unlockAchievement("weaver");
       playSound("success");
       spawnParticles(centerX, P.y + P.h - 34, 8, ["🧣", "✨", "🌟"]);
-      decir("🧣 ¡Tejido artesanal listo para vender en el Mercado! (+15 ⭐)");
+      decir("🧣 ¡Tejido artesanal listo para vender en el Almacén! (+15 ⭐)");
       stats();
     },
     "Necesitás 2 hilos 🧵 (hilá lana en la rueca)",
@@ -5057,7 +5057,7 @@ function renderConservas() {
           unlockAchievement("first_mermelada");
           if (state.progress.processedCount >= 5) unlockAchievement("artisan");
           playSound("success");
-          decir("🍯 ¡Mermelada casera lista para el Mercado! (+12 ⭐)");
+          decir("🍯 ¡Mermelada casera lista para el Almacén! (+12 ⭐)");
         }
         stats();
       },
@@ -5091,7 +5091,7 @@ function renderConservas() {
           unlockAchievement("first_conserva");
           if (state.progress.processedCount >= 5) unlockAchievement("artisan");
           playSound("success");
-          decir("🥫 ¡Conserva artesanal lista para el Mercado! (+12 ⭐)");
+          decir("🥫 ¡Conserva artesanal lista para el Almacén! (+12 ⭐)");
         }
         stats();
       },
@@ -5125,7 +5125,7 @@ function renderConservas() {
           unlockAchievement("first_harina");
           if (state.progress.processedCount >= 5) unlockAchievement("artisan");
           playSound("success");
-          decir("🥖 ¡Harina molida lista para el Mercado! (+12 ⭐)");
+          decir("🥖 ¡Harina molida lista para el Almacén! (+12 ⭐)");
         }
         stats();
       },
@@ -5320,7 +5320,7 @@ function renderCreativo() {
 
 function renderMercado() {
   const P = W4, m = state.mercado;
-  drawPanel(P, "Mercado", "🏪", "rgba(255, 251, 242, 0.9)", 150);
+  drawPanel(P, "Almacén", "🧺", "rgba(255, 251, 242, 0.9)", 150);
   const priceMult = m.upgraded ? 2 : 1;
 
   // Monedas al lado del título
@@ -5356,7 +5356,7 @@ function renderMercado() {
       m.upgraded = true;
       state.puntos += 25;
       unlockAchievement("market_upgraded");
-      decir("⭐ ¡Mercado mejorado! Ahora todos tus productos valen el doble (x2 🪙).", "#f0e68c");
+      decir("⭐ ¡Almacén mejorado! Ahora todos tus productos valen el doble (x2 🪙).", "#f0e68c");
       spawnParticles(upgX + upgW / 2, P.y + 5, 12, ["⭐", "🪙", "✨"]);
       playSound("success");
       stats();
@@ -5370,7 +5370,7 @@ function renderMercado() {
     ctx.stroke();
     texto("🔒 Mejorar x2 (50🪙)", upgX + upgW / 2, P.y + 8, 12.5, "#788292", "center", "800");
     addClickable({ x: upgX, y: P.y - 15, w: upgW, h: 34 }, () => {
-      showHint(upgX + upgW / 2, P.y + 20, `Te faltan ${50 - state.monedas}🪙 para duplicar los precios del Mercado`);
+      showHint(upgX + upgW / 2, P.y + 20, `Te faltan ${50 - state.monedas}🪙 para duplicar los precios del Almacén`);
     });
   }
 
@@ -5462,7 +5462,7 @@ function renderMercado() {
   texto(
     m.customers.length > 0
       ? "👆 Tocá un cliente para vender"
-      : "🏪 Puesto de venta directa",
+      : "🧺 Puesto de venta directa",
     stallX + stallW / 2,
     stallY + stallH - 6,
     11,
@@ -6140,7 +6140,7 @@ function renderDique() {
       playSound("water");
       spawnParticles(f.x, fy, 7, ["🐟", "💧", "✨"]);
       decir(
-        `🎣 ¡Pescaste 1 ${spName}! (+1 🐟 para el Mercado). Quedan ${n.fishes.length} en el dique.`,
+        `🎣 ¡Pescaste 1 ${spName}! (+1 🐟 para el Almacén). Quedan ${n.fishes.length} en el dique.`,
       );
       stats();
     });
@@ -8182,7 +8182,7 @@ canvas.addEventListener("click", (e) => {
         state.puntos += 8 * qty;
         spawnParticles(r.x + r.w - 30, r.y + r.h - 25, 7, ["🐰", "💩", "✨", "🌟"]);
         decir(
-          `🐰 ¡Juntaste +${qty} Abono de conejo! Vale el doble para Humus (+40%) o Compost (+4♻️), o vendelo aparte en el Mercado.`,
+          `🐰 ¡Juntaste +${qty} Abono de conejo! Vale el doble para Humus (+40%) o Compost (+4♻️), o vendelo aparte en el Almacén.`,
           "#a5d6a7",
           6500,
         );
@@ -8255,7 +8255,7 @@ canvas.addEventListener("click", (e) => {
       a.woolTimer = 30;
       unlockAchievement("fresh_eggs");
       spawnParticles(r.x + 45, r.y + 50, 8, ["🥚", "✨", "🌟"]);
-      decir(`🥚 ¡Juntaste ${qty} huevo${qty > 1 ? "s" : ""} fresco${qty > 1 ? "s" : ""}! +${qty} para el Mercado.`);
+      decir(`🥚 ¡Juntaste ${qty} huevo${qty > 1 ? "s" : ""} fresco${qty > 1 ? "s" : ""}! +${qty} para el Almacén.`);
       playSound("success");
       stats();
       advanceTutorial(3);
@@ -8399,6 +8399,35 @@ state.worms.forEach((w) => {
   w.x = BOX_X + 16 + Math.random() * (BOX_W - 32);
   w.y = BOX_Y + 14 + Math.random() * (BOX_H - 28);
 });
+// Accesibilidad de modales: cierre al hacer clic en el fondo y con la tecla Escape (WCAG 2.1.1)
+document.querySelectorAll(".modal-overlay").forEach((modal) => {
+  modal.addEventListener("click", (event) => {
+    if (event.target !== modal) return;
+    if (modal.id === "kimun-modal") closeKimunModal();
+    else modal.style.display = "none";
+  });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  let closed = false;
+  document.querySelectorAll(".modal-overlay").forEach((modal) => {
+    if (modal.style.display === "flex") {
+      if (modal.id === "kimun-modal") closeKimunModal();
+      else modal.style.display = "none";
+      closed = true;
+    }
+  });
+  if (!closed && state.selectingSeedFor !== null) {
+    state.selectingSeedFor = null;
+    closed = true;
+  }
+  const bubble = document.getElementById("kimun-bubble");
+  if (!closed && bubble && !bubble.hidden) {
+    hideKimunBubble();
+  }
+});
+
 stats();
 updateMedalBadge();
 resizeCanvas();
