@@ -399,11 +399,13 @@ body.pixel-skin .view-tab.active {
   flex-direction: column;
   gap: 10px;
 }
-/* Kimün arriba y pegada al borde izquierdo del canvas */
+/* Kimün y Tutorial arriba y pegados al borde izquierdo del canvas */
 .panel-top-left {
   display: flex;
+  flex-direction: row;
   justify-content: flex-end;
   align-items: center;
+  gap: 10px;
   padding-right: 4px;
   padding-bottom: 2px;
 }
@@ -836,7 +838,8 @@ body.pixel-skin canvas {
 
 /* Botones flotantes: estilo Clásico por defecto, estilo Pixel Art (Stardew) con body.pixel-skin */
 .floating-gear,
-.floating-skin {
+.floating-skin,
+.floating-tutorial {
   width: 56px;
   height: 56px;
   border-radius: 50%;
@@ -856,17 +859,26 @@ body.pixel-skin canvas {
 .floating-skin {
   border-color: #2e7d32;
 }
+.floating-tutorial {
+  border-color: #d97706;
+}
 .floating-gear:hover,
-.floating-skin:hover {
+.floating-skin:hover,
+.floating-tutorial:hover {
   transform: translateY(-2px);
   border-color: #2e7d32;
 }
+.floating-tutorial:hover {
+  border-color: #b45309;
+}
 .floating-gear:active,
-.floating-skin:active {
+.floating-skin:active,
+.floating-tutorial:active {
   transform: translateY(1px);
 }
 body.pixel-skin .floating-gear,
-body.pixel-skin .floating-skin {
+body.pixel-skin .floating-skin,
+body.pixel-skin .floating-tutorial {
   border-radius: 3px;
   background: #fdf5dc;
   border: 3px solid #5c3314;
@@ -884,10 +896,29 @@ body.pixel-skin .floating-skin {
     inset -2px -2px 0 #a3d977,
     3px 3px 0 #0d3311;
 }
+body.pixel-skin .floating-tutorial {
+  background: #fef3c7;
+  border-color: #78350f;
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #fcd34d,
+    3px 3px 0 #451a03;
+}
 body.pixel-skin .floating-gear:active,
-body.pixel-skin .floating-skin:active {
+body.pixel-skin .floating-skin:active,
+body.pixel-skin .floating-tutorial:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 #4a2810;
+}
+.floating-kimun.kimun-speaking {
+  animation: kimunPulse 0.65s ease-in-out 3;
+  box-shadow:
+    0 0 0 5px rgba(243, 198, 35, 0.45),
+    0 6px 18px rgba(224, 168, 0, 0.55);
+}
+@keyframes kimunPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 .floating-kimun {
   width: 66px;
@@ -990,37 +1021,348 @@ body.pixel-skin .floating-seeds:active {
   max-width: 620px;
 }
 #kimun-modal .modal-content {
-  max-width: 500px;
+  max-width: 540px;
   text-align: center;
   border-color: #e8b923;
 }
+#btn-guide {
+  grid-column: span 2;
+  justify-content: center;
+}
 .kimun-avatar {
-  font-size: clamp(48px, 8vh, 70px);
-  margin-bottom: 10px;
+  font-size: clamp(44px, 7vh, 62px);
+  margin-bottom: 6px;
   clear: both;
 }
 .kimun-title {
   color: var(--accent);
-  margin-top: 0;
+  margin: 0 0 4px 0;
 }
 .kimun-quote {
   background: var(--bg-body);
-  padding: 16px;
+  padding: 14px 16px;
   border-radius: 16px;
   border: 2px solid var(--panel-border);
   position: relative;
-  margin-top: 16px;
+  margin-top: 12px;
+  text-align: left;
 }
 .kimun-quote p {
-  font-size: clamp(15px, 2.2vh, 18px);
+  font-size: clamp(14px, 2vh, 16px);
   color: var(--text-main);
   font-weight: 700;
   margin: 0;
+  line-height: 1.48;
+  white-space: pre-line;
+}
+.kimun-modal-action {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kimun-modal-action:empty {
+  display: none;
+}
+.kimun-quick-btn {
+  background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 100%);
+  color: #ffffff;
+  border: 2px solid #14532d;
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s;
+}
+.kimun-quick-btn:hover {
+  transform: translateY(-1px);
+}
+.kimun-options-label {
+  margin: 14px 0 8px 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-sub);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.kimun-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kimun-opt-btn {
+  background: var(--bg-body);
+  color: var(--text-main);
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: 0.15s;
+}
+.kimun-opt-btn:hover {
+  border-color: #e8b923;
+  transform: translateX(2px);
+}
+.kimun-opt-btn.active {
+  background: linear-gradient(135deg, rgba(243, 198, 35, 0.22), rgba(224, 168, 0, 0.14));
+  border-color: #e0a800;
+  color: var(--text-main);
+}
+.kimun-footer-actions {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.kimun-tut-btn {
+  padding: 9px 16px;
+  font-size: 14px;
 }
 .kimun-cta {
-  margin-top: 25px;
-  font-size: 18px;
-  padding: 10px 30px;
+  margin-top: 0;
+  font-size: 16px;
+  padding: 9px 24px;
+}
+
+/* Globo flotante de Kimün (Capa 1: ayuda reactiva desde su botón) */
+.kimun-bubble {
+  position: fixed;
+  z-index: 330;
+  width: min(320px, calc(100vw - 24px));
+  background: var(--panel-bg);
+  color: var(--text-main);
+  border: 3px solid #e0a800;
+  border-radius: 16px;
+  padding: 11px 13px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  animation: fadeIn 0.2s ease-out;
+}
+.kimun-bubble[hidden] {
+  display: none;
+}
+body.pixel-skin .kimun-bubble {
+  border-radius: 4px;
+  border: 3px solid #5c3314;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.55),
+    4px 4px 0 #4a2810;
+}
+.kimun-bubble-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--panel-border);
+}
+.kimun-bubble-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--accent);
+}
+.kimun-bubble-close {
+  background: transparent;
+  border: none;
+  color: var(--text-sub);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.kimun-bubble-close:hover {
+  color: var(--text-main);
+}
+.kimun-bubble p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* Barra flotante no bloqueante del Tutorial Guiado (Capa 3) */
+.tutorial-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 325;
+  width: min(680px, calc(100vw - 24px));
+  background: var(--panel-bg);
+  color: var(--text-main);
+  border: 3px solid #e0a800;
+  border-radius: 18px;
+  padding: 11px 15px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: fadeIn 0.25s ease-out;
+}
+.tutorial-bar[hidden] {
+  display: none;
+}
+body.pixel-skin .tutorial-bar {
+  border-radius: 4px;
+  border: 3px solid #5c3314;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.55),
+    4px 4px 0 #4a2810;
+}
+.tutorial-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3c623, #e0a800);
+  border: 2.5px solid #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 27px;
+  flex-shrink: 0;
+}
+.tutorial-body {
+  flex: 1;
+  min-width: 0;
+}
+.tutorial-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  flex-wrap: wrap;
+}
+.tutorial-badge {
+  background: #e0a800;
+  color: #2b1e00;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.tutorial-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--accent);
+}
+.tutorial-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.38;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.tutorial-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.tutorial-btn-primary {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #ffffff;
+  border: 2px solid #14532d;
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.tutorial-btn-primary[hidden] {
+  display: none;
+}
+.tutorial-btn-skip {
+  background: transparent;
+  color: var(--text-sub);
+  border: 1.5px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.tutorial-btn-skip:hover {
+  color: var(--text-main);
+  border-color: var(--text-sub);
+}
+
+/* Tarjeta de Modo Guía (Capa 4) */
+.guide-card {
+  border: 2px solid #e0a800 !important;
+  background: var(--panel-bg);
+}
+.guide-card[hidden] {
+  display: none !important;
+}
+.guide-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 2px solid var(--panel-border);
+  padding-bottom: 4px;
+}
+.guide-card-header h3 {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin: 0;
+  font-size: calc(var(--font-size-base) + 1px);
+}
+.guide-progress-pill {
+  background: rgba(224, 168, 0, 0.22);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.guide-stage-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-sub);
+  margin: 0;
+}
+.guide-task-list {
+  list-style: none;
+  margin: 2px 0 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.guide-task-item {
+  font-size: calc(var(--font-size-base) - 1.5px);
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.3;
+}
+.guide-task-item.done {
+  color: var(--text-sub);
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+.guide-task-item.next {
+  color: var(--highlight);
+  font-weight: 800;
 }
 #seeds-modal .modal-content {
   max-width: 440px;
@@ -1397,7 +1739,8 @@ body.light-theme .shop-buy:disabled {
     font-size: 28px;
   }
   .floating-gear,
-  .floating-skin {
+  .floating-skin,
+  .floating-tutorial {
     width: 48px;
     height: 48px;
     font-size: 22px;
@@ -1545,10 +1888,26 @@ body.light-theme .shop-buy:disabled {
   }
   .floating-gear,
   .floating-skin,
-  .floating-seeds {
+  .floating-seeds,
+  .floating-tutorial {
     width: 48px;
     height: 48px;
     font-size: 22px;
+  }
+  body.guide-mode-on .game-container {
+    grid-template-rows: auto auto 1fr auto auto auto;
+  }
+  body.guide-mode-on #guide-card {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    width: 100%;
+    max-width: 960px;
+  }
+  body.guide-mode-on #cards-left {
+    grid-row: 5;
+  }
+  body.guide-mode-on #cards-right {
+    grid-row: 6;
   }
   /* Modales más compactos en tablets y netbooks */
   .modal-overlay {
@@ -1903,11 +2262,74 @@ body.light-theme .shop-buy:disabled {
     border-width: 2.5px;
   }
   .floating-gear,
-  .floating-skin {
+  .floating-skin,
+  .floating-tutorial {
     width: 34px;
     height: 34px;
     font-size: 16px;
     border-width: 2px;
+  }
+  .panel-top-left {
+    gap: 5px;
+  }
+  /* Modo guía compacto flotante en celulares horizontales */
+  #guide-card:not([hidden]) {
+    position: fixed;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 315;
+    width: min(360px, calc(100vw - 266px));
+    padding: 5px 10px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+  #guide-card .guide-card-header h3 {
+    font-size: 11px;
+  }
+  #guide-card .guide-progress-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+  #guide-card .guide-stage-label {
+    display: none;
+  }
+  #guide-card .guide-task-item:not(.next) {
+    display: none;
+  }
+  #guide-card .guide-task-item.next {
+    font-size: 11px;
+  }
+  .tutorial-bar {
+    bottom: 6px;
+    padding: 7px 10px;
+    gap: 8px;
+    border-radius: 12px;
+    width: min(560px, calc(100vw - 20px));
+  }
+  .tutorial-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+  }
+  .tutorial-body p {
+    font-size: 11.5px;
+    line-height: 1.28;
+  }
+  .tutorial-btn-primary {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+  .tutorial-btn-skip {
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+  .kimun-bubble {
+    width: min(270px, calc(100vw - 20px));
+    padding: 8px 10px;
+  }
+  .kimun-bubble p {
+    font-size: 11.5px;
   }
   /* Pantalla de inicio compacta en celulares horizontales (sin scroll) */
   #start-screen {
@@ -2173,10 +2595,30 @@ body.light-theme .shop-buy:disabled {
     font-size: 11.5px;
     line-height: 1.35;
   }
+  .kimun-options-label {
+    margin: 7px 0 4px 0;
+    font-size: 10.5px;
+  }
+  .kimun-options {
+    gap: 5px;
+  }
+  .kimun-opt-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    border-radius: 9px;
+  }
+  .kimun-footer-actions {
+    margin-top: 8px;
+    gap: 6px;
+  }
+  .kimun-tut-btn {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
   .kimun-cta {
-    margin-top: 10px;
-    font-size: 12.5px;
-    padding: 5px 18px;
+    margin-top: 0;
+    font-size: 12px;
+    padding: 5px 16px;
   }
   #toast-container {
     top: 10px;
