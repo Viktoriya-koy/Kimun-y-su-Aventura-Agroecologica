@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1e1e2e" />
+    <meta name="theme-color" content="#dcecc9" />
     <meta
       name="description"
       content="Juego educativo sobre agroecología, reciclaje y circuitos productivos."
@@ -487,7 +487,9 @@
             <b>higiene</b> que el jugador debe atender. Los animales grandes comen
             cereales y forraje; los conejos comen verduras. Cuando están bien
             cuidados, producen <b>huevos 🥚</b> (la gallina) o <b>lana 🧶</b> (oveja
-            y llama). Además, su <b>estiércol 💩</b> se junta para el compost.
+            y llama). Además, su <b>estiércol 💩</b> se junta para el compost —y el
+            del <b>conejo 🐰</b> produce un <b>abono especial</b> que vale el doble
+            para el humus o el compost, o puede venderse por separado en el mercado.
           </p>
 
           <p><b>🥕 La Huerta</b></p>
@@ -696,6 +698,9 @@
           <button class="acc-btn" onclick="toggleSound()" id="btn-sound">
             <span>🔊</span> Sonido ON
           </button>
+          <button class="acc-btn" onclick="toggleGuideMode()" id="btn-guide">
+            <span>🦉</span> Modo guía: OFF
+          </button>
           <div class="acc-divider">Accesibilidad</div>
           <button class="acc-btn" onclick="changeFontSize(1)">
             <span>🔍</span> Texto más grande (A+)
@@ -730,12 +735,12 @@
     <div
       id="kimun-modal"
       class="modal-overlay"
-      onclick="if (event.target === this) this.style.display = 'none';"
+      onclick="if (event.target === this) closeKimunModal();"
     >
       <div class="modal-content">
         <button
           class="btn-close"
-          onclick="document.getElementById('kimun-modal').style.display = 'none'"
+          onclick="closeKimunModal()"
         >
           Cerrar ✖
         </button>
@@ -744,15 +749,59 @@
 
         <h2 class="kimun-title">Kimün, la lechuza sabia</h2>
 
-        <div class="kimun-quote">
-          <p>
-            "¡Mari mari! (¡Hola!) Soy Kimün 🦉, la lechuza sabia. Juntos vamos a aprender a cuidar la naturaleza, proteger a los animales y vivir una gran Aventura Agroecológica."
+        <div class="kimun-quote" id="kimun-quote-box">
+          <p id="kimun-modal-text">
+            "¡Mari mari! (¡Hola!) Soy Kimün 🦉, la lechuza sabia. Tocá una opción si necesitás ayuda."
           </p>
+          <div id="kimun-modal-action" class="kimun-modal-action"></div>
         </div>
 
-        <button class="btn-start kimun-cta" onclick="document.getElementById('kimun-modal').style.display = 'none'">
-          ¡Vamos a jugar! 🚀
-        </button>
+        <div class="kimun-options-label">¿En qué te puedo ayudar?</div>
+        <div class="kimun-options">
+          <button class="kimun-opt-btn active" id="kimun-opt-next" onclick="showKimunTopic('next')">
+            💡 ¿Qué puedo hacer ahora?
+          </button>
+          <button class="kimun-opt-btn" id="kimun-opt-place" onclick="showKimunTopic('place')">
+            🗺️ Contame sobre este lugar
+          </button>
+          <button class="kimun-opt-btn" id="kimun-opt-controls" onclick="showKimunTopic('controls')">
+            🎮 ¿Cómo se juega?
+          </button>
+        </div>
+
+        <div class="kimun-footer-actions">
+          <button class="btn-ui kimun-tut-btn" onclick="closeKimunModal(); startTutorial(true);">
+            🎓 Ver tutorial
+          </button>
+          <button class="btn-start kimun-cta" onclick="closeKimunModal()">
+            ¡Vamos a jugar! 🚀
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GLOBO FLOTANTE DE KIMÜN (AYUDA REACTIVA) -->
+    <div id="kimun-bubble" class="kimun-bubble" role="status" aria-live="polite" hidden>
+      <div class="kimun-bubble-header">
+        <span class="kimun-bubble-title">🦉 Kimün te ayuda</span>
+        <button class="kimun-bubble-close" onclick="hideKimunBubble()" aria-label="Cerrar mensaje de Kimün">✖</button>
+      </div>
+      <p id="kimun-bubble-text"></p>
+    </div>
+
+    <!-- BARRA NO BLOQUEANTE DEL TUTORIAL GUIADO -->
+    <div id="tutorial-bar" class="tutorial-bar" role="dialog" aria-live="polite" hidden>
+      <div class="tutorial-avatar">🦉</div>
+      <div class="tutorial-body">
+        <div class="tutorial-meta">
+          <span class="tutorial-badge" id="tutorial-step-badge">Paso 1 de 5</span>
+          <span class="tutorial-title" id="tutorial-step-title">Bienvenida</span>
+        </div>
+        <p id="tutorial-step-text"></p>
+      </div>
+      <div class="tutorial-actions">
+        <button id="tutorial-primary-btn" class="tutorial-btn-primary" onclick="handleTutorialPrimary()"></button>
+        <button id="tutorial-skip-btn" class="tutorial-btn-skip" onclick="endTutorial(true)">Saltar</button>
       </div>
     </div>
     
@@ -916,6 +965,11 @@
           <b id="s-humus" style="color: var(--stat-humus)">0</b></span
         >
         <span
+          title="Abono de conejo: vale el doble en Humus o Compost, o vendelo aparte en el Mercado"
+          >🐰 Abono:
+          <b id="s-abono-conejo" style="color: var(--stat-compost)">0</b></span
+        >
+        <span
           >🧶 Lana: <b id="s-lana" style="color: var(--stat-lana)">0</b></span
         >
         <span
@@ -959,15 +1013,25 @@
       <div class="side-panel" id="panel-left">
         <div class="panel-top-left">
           <button
+            id="btn-tutorial"
+            class="floating-tutorial"
+            onclick="startTutorial(true)"
+            title="Tutorial guiado con Kimün"
+            aria-label="Abrir tutorial guiado"
+          >
+            🎓
+          </button>
+          <button
             id="btn-kimun"
             class="floating-kimun"
-            onclick="document.getElementById('kimun-modal').style.display = 'flex'"
-            title="Hablar con Kimün"
-            aria-label="Hablar con Kimün"
+            onclick="openKimunModal()"
+            title="Pedir ayuda a Kimün"
+            aria-label="Pedir ayuda a Kimün"
           >
             🦉
           </button>
         </div>
+        <div id="guide-card" class="info-card guide-card" hidden></div>
         <div class="side-panel-cards" id="cards-left"></div>
         <div class="panel-bottom-left">
           <img src="logo_provisorio_kimun.jpg" alt="Kimün y su Aventura Agroecológica" class="logo-flotante">
