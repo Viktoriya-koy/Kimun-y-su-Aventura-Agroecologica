@@ -253,6 +253,9 @@ body.pixel-skin .stats {
   align-items: center;
   gap: 3px;
 }
+.stat-val {
+  font-weight: 900;
+}
 .btn-ui {
   background: var(--btn-bg);
   color: var(--text-main);
